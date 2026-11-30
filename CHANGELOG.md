@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3 — 2026-11-29
+
+Qualify the editor shell with the rebuilt core 0.2.6 and React owner 0.3.6 on React 18.3.1 and 19.3.1, retaining UI-kit independence.
+
+
 ## 0.5.2 — 2026-11-23
 
 - Publish npm releases through GitHub Actions OIDC trusted publishing.

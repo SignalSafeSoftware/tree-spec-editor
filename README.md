@@ -5,6 +5,8 @@
 [![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/tree-spec-editor?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/tree-spec-editor/blob/main/LICENSE)
 
+Release candidate: Qualify the editor shell with the rebuilt core 0.2.6 and React owner 0.3.6 on React 18.3.1 and 19.3.1, retaining UI-kit independence. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
+
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
 React **UI-kit agnostic shell** for authoring TreeSpec graphs: canvas (from `@signalsafe/tree-spec-editor-react`), sidebar panels, modals, and toolbar helpers. Hosts style panels with Bootstrap, Material UI, or custom CSS via `graph-editor-*` class hooks.

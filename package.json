@@ -1,6 +1,6 @@
 {
     "name": "@signalsafe/tree-spec-editor",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "type": "module",
     "description": "UI-kit agnostic TreeSpec graph editor shell (React Flow canvas, panels, modals, toolbar).",
     "license": "MIT",
@@ -69,12 +69,12 @@
     },
     "dependencies": {
         "@signalsafe/tree-spec": "^0.4.5",
-        "@signalsafe/tree-spec-editor-core": "^0.2.4",
-        "@signalsafe/tree-spec-editor-react": "^0.3.4"
+        "@signalsafe/tree-spec-editor-core": "^0.2.6",
+        "@signalsafe/tree-spec-editor-react": "^0.3.6"
     },
     "peerDependencies": {
-        "react": "^18.0.0",
-        "react-dom": "^18.0.0",
+        "react": "^18.0.0 || ^19.3.1",
+        "react-dom": "^18.0.0 || ^19.3.1",
         "reactflow": "^11.0.0"
     },
     "devDependencies": {
