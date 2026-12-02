@@ -64,8 +64,8 @@ describe('InspectorPanel collapsible choices', () => {
     it('starts collapsed, falls back to the choice id and opens one choice at a time', async () => {
         await render(true);
         const [first, second] = toggles();
-        expect(first!.props.children).toBe('Go forward');
-        expect(second!.props.children).toBe('stay');
+        expect(first?.findByType('span').props.title).toBe('Go forward');
+        expect(second?.findByType('span').props.title).toBe('stay');
         expect(toggles().map((toggle) => toggle.props['aria-expanded'])).toEqual([false, false]);
 
         await act(async () => {

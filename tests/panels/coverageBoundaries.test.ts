@@ -302,7 +302,7 @@ it('renders custom-choice fallbacks and preserves unrelated choice labels', () =
             }),
         ),
     );
-    expect(root.findByProps({ 'aria-expanded': true }).children).toEqual(['blank']);
+    expect(root.findByProps({ 'aria-expanded': true }).findByType('span').props.title).toBe('blank');
     Reflect.deleteProperty(tree.nodes.n1!, 'choices');
     root.findAllByType('input')
         .find((input) => input.props.value === '')!

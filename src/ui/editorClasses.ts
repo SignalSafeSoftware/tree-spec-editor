@@ -62,6 +62,7 @@ export const EDITOR_MIN_W_0 = 'graph-editor-min-w-0';
 export const EDITOR_FLEX_SHRINK_0 = 'graph-editor-flex-shrink-0';
 export const EDITOR_FLEX_GROW_1 = 'graph-editor-flex-grow-1';
 export const EDITOR_FLEX_FILL = 'graph-editor-flex-fill';
+export const EDITOR_TEXT_TRUNCATE = 'graph-editor-text--truncate';
 export const EDITOR_TEXT_BREAK = 'graph-editor-text--break';
 export const EDITOR_TEXT_START = 'graph-editor-text--start';
 export const EDITOR_TEXT_END = 'graph-editor-text--end';
@@ -116,3 +117,14 @@ function normalizeToolbarTone(variant?: string): string {
 export function joinClasses(...parts: Array<string | false | null | undefined>): string {
     return parts.filter(Boolean).join(' ');
 }
+
+export const EDITOR_PROMPT_ICON = 'graph-editor-icon--prompt';
+
+export const EDITOR_OUTLINE_NODE = 'graph-editor-outline-node';
+export const EDITOR_OUTLINE_ROW = 'graph-editor-outline-row';
+export const EDITOR_OUTLINE_TOGGLE = 'graph-editor-outline-toggle';
+export const EDITOR_OUTLINE_SELECT = 'graph-editor-outline-select';
+export const EDITOR_OUTLINE_CHILDREN = 'graph-editor-outline-children';
+export const EDITOR_OUTLINE_CHOICE = 'graph-editor-outline-choice';
+
+export const EDITOR_SELECTION_INSPECTOR = 'graph-editor-inspector--selection';

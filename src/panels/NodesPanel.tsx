@@ -1,3 +1,4 @@
+import NodeChoiceOutline from './NodeChoiceOutline.js';
 import type { ChangeEvent } from 'react';
 import { useState } from 'react';
 
@@ -32,7 +33,8 @@ import {
     EDITOR_SPACING_MB_1,
     EDITOR_SPACING_ME_2,
     EDITOR_SPACING_MT_3,
-    EDITOR_TEXT_BREAK,
+    EDITOR_TEXT_TRUNCATE,
+    EDITOR_PROMPT_ICON,
     EDITOR_TEXT_START,
     joinClasses,
 } from '../ui/editorClasses.js';
@@ -45,6 +47,17 @@ export interface NodesPanelProps {
     /** Node to highlight when a choice or edge is focused (may differ from `selection`). */
     focusNodeId?: string | null;
     showMiniMap: boolean;
+    /** Hide the built-in toggle when the host places it elsewhere. */
+    showMiniMapControl?: boolean;
+    /** Hide row counts when the host displays the selected count elsewhere. */
+    showChoiceCount?: boolean;
+    /** Display choices as nested selectable children instead of prompt previews. */
+    nestedChoices?: boolean;
+    focusChoiceId?: string | null;
+    onChoiceSelect?: (nodeId: string, choiceId: string) => void;
+    onAddChoice?: () => void;
+    onDuplicateNode?: (nodeId: string) => void;
+    onReorderChoice?: (nodeId: string, choiceId: string, index: number) => void;
     onNodeSearchChange: (value: string) => void;
     onNodeSelect: (nodeId: string) => void;
     onShowMiniMapChange: (checked: boolean) => void;
@@ -105,6 +118,14 @@ export default function NodesPanel({
     selection,
     focusNodeId = null,
     showMiniMap,
+    showMiniMapControl = true,
+    showChoiceCount = true,
+    nestedChoices = false,
+    focusChoiceId,
+    onChoiceSelect,
+    onAddChoice,
+    onDuplicateNode,
+    onReorderChoice,
     onNodeSearchChange,
     onNodeSelect,
     onShowMiniMapChange,
@@ -151,7 +172,7 @@ export default function NodesPanel({
                     </EditorIconButton>
                 ) : null}
             </div>
-            <div className={expanded ? undefined : EDITOR_HIDDEN} aria-hidden={expanded ? undefined : true}>
+            <div className={joinClasses('graph-editor-panel-content', !expanded && EDITOR_HIDDEN)} aria-hidden={expanded ? undefined : true}>
                 <EditorInput
                     className="graph-editor-input--list-search"
                     placeholder={searchPlaceholder}
@@ -170,6 +191,7 @@ export default function NodesPanel({
                             {filteredNodes.map((n) => {
                                 const isSelected = isNodeRowSelected(n.id, selection, focusNodeId);
                                 const typeLabel = n.type || 'unknown';
+                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} searching={Boolean(nodeSearch.trim())} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
                                 return (
                                     <div
                                         key={n.id}
@@ -197,7 +219,7 @@ export default function NodesPanel({
                                                         className={joinClasses(
                                                             EDITOR_MIN_W_0,
                                                             EDITOR_FLEX_GROW_1,
-                                                            EDITOR_TEXT_BREAK,
+                                                            EDITOR_TEXT_TRUNCATE,
                                                             EDITOR_TEXT_START,
                                                         )}
                                                         title={`${n.id}, ${typeLabel}`}
@@ -209,31 +231,33 @@ export default function NodesPanel({
                                                                 !isSelected && EDITOR_MUTED,
                                                             )}
                                                         >
+                                                            {n.type === 'prompt' ? <span className={EDITOR_PROMPT_ICON} role="img" aria-label="Prompt" title="Prompt" /> : null}
                                                             {n.id}
                                                         </span>
-                                                        <span
+                                                        {n.type !== 'prompt' ? (                                                        <span
                                                             className={joinClasses(
                                                                 'graph-editor-text--uppercase',
                                                                 !isSelected && EDITOR_MUTED,
                                                             )}
                                                         >
                                                             {`, ${typeLabel}`}
-                                                        </span>
+                                                        </span>) : null}
                                                     </div>
                                                 </div>
                                                 <p
+                                                    title={n.prompt || '(empty)'}
                                                     className={joinClasses(
                                                         'graph-editor-text--sm',
-                                                        EDITOR_TEXT_BREAK,
+                                                        EDITOR_TEXT_TRUNCATE,
                                                         EDITOR_SPACING_MB_1,
                                                         !isSelected && EDITOR_MUTED,
                                                     )}
                                                 >
                                                     {n.prompt || '(empty)'}
                                                 </p>
-                                                <small className={isSelected ? undefined : EDITOR_MUTED}>
+                                                {showChoiceCount ? <small className={isSelected ? undefined : EDITOR_MUTED}>
                                                     {choiceLine(n)}
-                                                </small>
+                                                </small> : null}
                                             </button>
                                             {onDeleteNode ? (
                                                 <EditorIconButton
@@ -259,12 +283,12 @@ export default function NodesPanel({
                         </div>
                     )}
                 </div>
-                <div className={joinClasses(EDITOR_CARD_FOOTER, 'graph-editor-card__footer--border-top')}>
+                {tipText || showMiniMapControl ? <div className={joinClasses(EDITOR_CARD_FOOTER, 'graph-editor-card__footer--border-top')}>
                     <div className={EDITOR_FLEX_BETWEEN}>
-                        <div className={joinClasses(EDITOR_MUTED, 'graph-editor-text--sm', EDITOR_TEXT_BREAK, EDITOR_MIN_W_0, EDITOR_FLEX_GROW_1, EDITOR_SPACING_ME_2)}>
+                        <div className={joinClasses(EDITOR_MUTED, 'graph-editor-text--sm', EDITOR_TEXT_TRUNCATE, EDITOR_MIN_W_0, EDITOR_FLEX_GROW_1, EDITOR_SPACING_ME_2)}>
                             {tipText}
                         </div>
-                        <EditorSwitch
+                        {showMiniMapControl ? <EditorSwitch
                             id="showMiniMapToggle"
                             label="Mini-map"
                             checked={showMiniMap}
@@ -272,9 +296,9 @@ export default function NodesPanel({
                                 onShowMiniMapChange(e.target.checked)
                             }
                             className="graph-editor-text--sm"
-                        />
+                        /> : null}
                     </div>
-                </div>
+                </div> : null}
             </div>
         </div>
     );

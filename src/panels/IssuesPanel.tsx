@@ -148,7 +148,7 @@ export default function IssuesPanel({
                 ) : null}
             </div>
             <div
-                className={joinClasses(EDITOR_CARD_BODY, 'graph-editor-card__body--flush', !expanded && EDITOR_HIDDEN)}
+                className={joinClasses(EDITOR_CARD_BODY, 'graph-editor-panel-content', 'graph-editor-card__body--flush', !expanded && EDITOR_HIDDEN)}
                 aria-hidden={!expanded}
             >
                 {issues.length === 0 ? (

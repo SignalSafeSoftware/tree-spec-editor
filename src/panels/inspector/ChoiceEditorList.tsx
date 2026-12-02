@@ -40,8 +40,12 @@ export default function ChoiceEditorList({
     outcomeOptions,
     hideOutcomeField,
     renderExtraChoiceFields,
+    renderChoiceMatch,
+    renderChoiceLabel,
+    renderChoiceKey,
     onFocusChoice,
     collapsibleChoices = false,
+    onlyChoiceId,
 }: Readonly<ChoiceEditorSharedProps & {
     onAddChoice: () => void;
     collapsibleChoices?: boolean;
@@ -59,14 +63,14 @@ export default function ChoiceEditorList({
         <div className={joinClasses(EDITOR_CARD, EDITOR_SPACING_MT_3)}>
             <div className={joinClasses(EDITOR_CARD_HEADER, EDITOR_FLEX_BETWEEN)}>
                 <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_MIN_W_0)}>
-                    <span className="graph-editor-text--semibold">Choices</span>
+                    <span className="graph-editor-text--semibold">{onlyChoiceId ? 'Choice properties' : selectedNode.response?.type === 'multiple' ? 'Routes' : 'Choices'}</span>
                     <PanelHeaderCollapseCarets
                         expanded={choicesExpanded}
                         onToggle={() => setChoicesExpanded((v) => !v)}
                     />
                 </div>
                 <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_FLEX_SHRINK_0)}>
-                    <EditorIconButton
+                    {!onlyChoiceId ? <EditorIconButton
                         className={joinClasses(
                             EDITOR_FLEX_SHRINK_0,
                             EDITOR_BTN_PANEL_ADD_CHOICE,
@@ -78,11 +82,11 @@ export default function ChoiceEditorList({
                         onClick={onAddChoice}
                     >
                         +
-                    </EditorIconButton>
+                    </EditorIconButton> : null}
                 </div>
             </div>
             <div
-                className={joinClasses(EDITOR_CARD_BODY, 'graph-editor-card__body--flush', !choicesExpanded && EDITOR_HIDDEN)}
+                className={joinClasses(EDITOR_CARD_BODY, 'graph-editor-panel-content', 'graph-editor-card__body--flush', !choicesExpanded && EDITOR_HIDDEN)}
                 aria-hidden={!choicesExpanded}
             >
                 {choices.length === 0 ? (
@@ -91,13 +95,14 @@ export default function ChoiceEditorList({
                     </div>
                 ) : (
                     <div className={joinClasses(EDITOR_LIST, EDITOR_SCROLL, 'overflow-auto-max-h-320')}>
-                        {choices.map((choice, index) => (
+                        {choices.map((choice, index) => !onlyChoiceId || choice.id === onlyChoiceId ? (
                             <ChoiceEditorCard
                                 key={choice.id}
                                 choice={choice}
                                 tree={tree}
                                 selectedNode={selectedNode}
                                 focusChoiceId={focusChoiceId}
+                                onlyChoiceId={onlyChoiceId}
                                 isPublished={isPublished}
                                 canMoveUp={index > 0}
                                 canMoveDown={index < choices.length - 1}
@@ -111,6 +116,9 @@ export default function ChoiceEditorList({
                                 choiceTypes={choiceTypes}
                                 outcomeOptions={outcomeOptions}
                                 hideOutcomeField={hideOutcomeField}
+                                renderChoiceKey={renderChoiceKey}
+                        renderChoiceLabel={renderChoiceLabel}
+                        renderChoiceMatch={renderChoiceMatch}
                                 renderExtraChoiceFields={renderExtraChoiceFields}
                                 onFocusChoice={onFocusChoice}
                                 collapsible={collapsibleChoices}
@@ -119,7 +127,7 @@ export default function ChoiceEditorList({
                                     setExpandedChoiceId((current) => (current === choice.id ? null : choice.id))
                                 }
                             />
-                        ))}
+                        ) : null)}
                     </div>
                 )}
             </div>
