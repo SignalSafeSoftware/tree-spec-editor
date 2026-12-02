@@ -82,7 +82,7 @@ function EdgeContextBreadcrumb({
     return (
         <div className={joinClasses(EDITOR_MUTED, 'graph-editor-text--sm', EDITOR_SPACING_MB_3)}>
             <PanelNodeLink nodeId={fromNodeId} onNodeSelect={onNodeSelect} />
-            {' · '}
+            {':'}
             {choiceId}
             {' → '}
             {toNodeId ? <PanelNodeLink nodeId={toNodeId} onNodeSelect={onNodeSelect} /> : '(not connected)'}
@@ -114,7 +114,7 @@ function EdgeAppearanceSection({
 }
 
 function appearancePanelBodyClassName(hasSelection: boolean, expanded: boolean): string {
-    return joinClasses(EDITOR_CARD_BODY, hasSelection && !expanded && EDITOR_HIDDEN);
+    return joinClasses(EDITOR_CARD_BODY, 'graph-editor-panel-content', hasSelection && !expanded && EDITOR_HIDDEN);
 }
 
 interface EdgesPanelViewState {

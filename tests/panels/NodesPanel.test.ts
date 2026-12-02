@@ -71,6 +71,50 @@ function findNodeSelectButtons(root: TestRenderer.ReactTestInstance) {
 }
 
 describe('NodesPanel', () => {
+    it.each(['', 'Host instructions'])('can move the mini-map control elsewhere with tip %s', async (tipText) => {
+        await act(async () => {
+            renderer = TestRenderer.create(React.createElement(NodesPanel, {
+                tree: createTree(), nodeSearch: '', selection: NO_SELECTION,
+                showMiniMap: true, showMiniMapControl: false, tipText,
+                onNodeSearchChange: vi.fn(), onNodeSelect: vi.fn(), onShowMiniMapChange: vi.fn(),
+            }));
+        });
+        expect(renderer!.root.findAllByProps({ id: 'showMiniMapToggle' })).toHaveLength(0);
+        expect(renderer!.root.findAll((node) => node.type === 'div' && String(node.props.className).includes('graph-editor-card__footer--border-top'))).toHaveLength(tipText ? 1 : 0);
+    });
+
+    it('can display choice counts outside the node rows', async () => {
+        await act(async () => {
+            renderer = TestRenderer.create(React.createElement(NodesPanel, {
+                tree: createTree(), nodeSearch: '', selection: NO_SELECTION,
+                showMiniMap: true, showChoiceCount: false,
+                onNodeSearchChange: vi.fn(), onNodeSelect: vi.fn(), onShowMiniMapChange: vi.fn(),
+            }));
+        });
+        expect(renderer!.root.findAllByType('small')).toHaveLength(0);
+        expect(findNodeRows(renderer!.root)).toHaveLength(3);
+    });
+
+    it.each([true, false])('supports nested choice navigation with callbacks %s', async (callbacks) => {
+        const selectNode=vi.fn(),selectChoice=vi.fn(),remove=vi.fn(),add=vi.fn();
+        await act(async()=>{renderer=TestRenderer.create(React.createElement(NodesPanel,{
+            tree:createTree(),nodeSearch:'',selection:{kind:'node',id:'start'},focusNodeId:'start',focusChoiceId:null,
+            nestedChoices:true,showMiniMap:false,onNodeSearchChange:vi.fn(),onNodeSelect:selectNode,onShowMiniMapChange:vi.fn(),
+            onReorderChoice:callbacks?selectChoice:undefined,onDuplicateNode:callbacks?remove:undefined,onChoiceSelect:callbacks?selectChoice:undefined,onDeleteNode:callbacks?remove:undefined,onAddChoice:add,
+        }));});
+        await act(async()=>renderer!.root.findByProps({title:'start'}).props.onClick());
+        expect(selectNode).toHaveBeenCalledWith('start');
+        await act(async()=>renderer!.root.findByProps({title:'investigate'}).props.onClick());
+        if(callbacks){
+            expect(selectChoice).toHaveBeenCalledWith('start','investigate');
+            await act(async()=>renderer!.root.findByProps({'aria-label':'Reorder choice investigate'}).props.onKeyDown({key:'ArrowDown',preventDefault:vi.fn()}));
+            expect(selectChoice).toHaveBeenCalledWith('start','investigate',1);
+            await act(async()=>renderer!.root.findByProps({'aria-label':'Delete node start'}).props.onClick());
+            expect(remove).toHaveBeenCalledWith('start');
+            await act(async()=>renderer!.root.findByProps({'aria-label':'Duplicate node start'}).props.onClick());
+        }
+    });
+
     it('renders all nodes when the search field is empty', async () => {
         await act(async () => {
             renderer = TestRenderer.create(

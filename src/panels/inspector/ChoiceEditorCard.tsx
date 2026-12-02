@@ -1,3 +1,4 @@
+import ChoiceResponseMatch from './ChoiceResponseMatch.js';
 import type { ChangeEvent } from 'react';
 
 import {
@@ -11,6 +12,7 @@ import { LIST_SELECTION_CLASS, LIST_SELECTION_TEXT_CLASS } from '../../lib/selec
 import {
     EDITOR_CHOICE_INSPECTOR_ACTIONS,
     EDITOR_CHOICE_TOGGLE,
+    EDITOR_TEXT_TRUNCATE,
     EDITOR_CHOICE_INSPECTOR_HEADER,
     EDITOR_FLEX_BETWEEN,
     EDITOR_FLEX_FILL,
@@ -57,6 +59,7 @@ export default function ChoiceEditorCard({
     tree,
     selectedNode,
     focusChoiceId,
+    onlyChoiceId,
     isPublished,
     canMoveUp,
     canMoveDown,
@@ -71,6 +74,9 @@ export default function ChoiceEditorCard({
     outcomeOptions,
     hideOutcomeField,
     renderExtraChoiceFields,
+    renderChoiceMatch,
+    renderChoiceLabel,
+    renderChoiceKey,
     onFocusChoice,
     collapsible = false,
     expanded = true,
@@ -87,7 +93,7 @@ export default function ChoiceEditorCard({
     const transition = getTransition(tree, selectedNode.id, choice.id);
     const targetNodeId = transition?.toNodeId ?? '';
     const outcomeValue = transition?.outcome ?? outcomeOptions[0]?.value ?? '';
-    const isFocused = focusChoiceId === choice.id;
+    const isFocused = !onlyChoiceId && focusChoiceId === choice.id;
     const showOutcome = !hideOutcomeField && targetNodeId === END_NODE_ID;
     const { showTypeSelect, isCustomType } = choiceTypeSelection(
         choice, choiceTypes, Boolean(onSetChoiceType),
@@ -134,12 +140,15 @@ export default function ChoiceEditorCard({
 
     const bodyId = `choice-editor-body-${selectedNode.id}-${choice.id}`;
     const body = (
-        <>
+        <div className="graph-editor-field-stack">
             <div className={joinClasses(EDITOR_CHOICE_INSPECTOR_HEADER, EDITOR_FLEX_BETWEEN, EDITOR_SPACING_MB_2)}>
                 <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_FLEX_GROW_1, EDITOR_MIN_W_0, 'graph-editor-flex--gap')}>
-                    {showTypeSelect ? (
+                    {renderChoiceKey ? renderChoiceKey({
+                        tree, node: selectedNode, choice, transition,
+                        isPublished, onUpdateNode: onUpdateSelectedNode,
+                    }) : showTypeSelect ? (
                         <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
-                            <EditorLabel className={EDITOR_SPACING_MB_1}>Type</EditorLabel>
+                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
                             <EditorSelect
                                 value={isCustomType ? '__custom__' : choice.id}
                                 disabled={isPublished}
@@ -171,7 +180,7 @@ export default function ChoiceEditorCard({
                         </EditorField>
                     ) : (
                         <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
-                            <EditorLabel className={EDITOR_SPACING_MB_1}>Type</EditorLabel>
+                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
                             <EditorInput
                                 readOnly
                                 className="graph-editor-input--plain graph-editor-text--uppercase graph-editor-text--semibold"
@@ -205,10 +214,16 @@ export default function ChoiceEditorCard({
                 </div>
                 {collapsible ? null : actions}
             </div>
+            {renderChoiceLabel ? renderChoiceLabel({
+                tree, node: selectedNode, choice,
+                transition: getTransition(tree, selectedNode.id, choice.id),
+                isPublished, onUpdateNode: onUpdateSelectedNode,
+            }) : <EditorField>
             <EditorLabel className={EDITOR_SPACING_MT_0}>Label</EditorLabel>
             <EditorInput
                 disabled={isPublished}
                 value={choice.label}
+                aria-label="Choice label"
                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
                     const updatedChoices = choicesWithUpdatedLabel(
                         selectedNode, choice.id, event.target.value,
@@ -216,10 +231,13 @@ export default function ChoiceEditorCard({
                     onUpdateSelectedNode({ choices: updatedChoices });
                 }}
             />
+            </EditorField>}
+            <EditorField>
             <EditorLabel className={EDITOR_SPACING_MT_2}>Next</EditorLabel>
             <EditorSelect
                 disabled={isPublished}
                 value={targetNodeId}
+                aria-label="Next node"
                 onChange={(e: ChangeEvent<HTMLSelectElement>) => onSetChoiceTarget(choice.id, e.target.value)}
             >
                 <option value="">(not connected)</option>
@@ -230,7 +248,9 @@ export default function ChoiceEditorCard({
                 ))}
                 <option value={END_NODE_ID}>END</option>
             </EditorSelect>
+            </EditorField>
 
+            {renderChoiceMatch ? renderChoiceMatch({tree, node: selectedNode, choice, transition, isPublished, onUpdateNode: onUpdateSelectedNode}) : <ChoiceResponseMatch node={selectedNode} choice={choice} disabled={isPublished} update={onUpdateSelectedNode} />}
             {renderExtraChoiceFields?.({
                       tree,
                       node: selectedNode,
@@ -239,7 +259,7 @@ export default function ChoiceEditorCard({
                       isPublished,
                       onUpdateNode: onUpdateSelectedNode,
                   })}
-        </>
+        </div>
     );
 
     return (
@@ -264,7 +284,7 @@ export default function ChoiceEditorCard({
                                 aria-controls={bodyId}
                                 onClick={onToggleExpanded}
                             >
-                                {choice.label || choice.id}
+                                <span className={EDITOR_TEXT_TRUNCATE} title={choice.label || choice.id}>{choice.label || choice.id}</span>
                             </button>
                         </div>
                         <div className={EDITOR_FLEX_SHRINK_0}>{actions}</div>

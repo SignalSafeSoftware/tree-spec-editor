@@ -16,7 +16,7 @@
  */
 import ChoiceEditorList from './inspector/ChoiceEditorList.js';
 import RequiredNodeCard from './inspector/RequiredNodeCard.js';
-import { EDITOR_EMPTY_STATE, EDITOR_MUTED, joinClasses } from '../ui/editorClasses.js';
+import { EDITOR_EMPTY_STATE, EDITOR_MUTED, EDITOR_SELECTION_INSPECTOR, joinClasses } from '../ui/editorClasses.js';
 import {
     DEFAULT_OUTCOME_OPTIONS,
     DEFAULT_TYPE_HELPER_TEXT,
@@ -45,8 +45,13 @@ export default function InspectorPanel({
     outcomeOptions = DEFAULT_OUTCOME_OPTIONS,
     hideOutcomeField = false,
     renderPromptField,
+    renderTypeField,
     renderExtraNodeFields,
+    renderAnswerOptions,
     renderExtraChoiceFields,
+    renderChoiceMatch,
+    renderChoiceLabel,
+    renderChoiceKey,
     choiceTypes,
     onSetChoiceType,
     title = 'Required',
@@ -55,12 +60,15 @@ export default function InspectorPanel({
     onDeleteSelectedNode,
     onFocusChoice,
     collapsibleChoices,
+    selectionInspector = false,
+    hideResponseFields = false,
 }: Readonly<InspectorPanelProps>) {
+    const focusedChoice = selectionInspector && selectedNode?.choices.some(choice => choice.id === focusChoiceId);
     return (
-        <div>
+        <div className={selectionInspector ? EDITOR_SELECTION_INSPECTOR : undefined}>
             {selectedNode ? (
                 <>
-                    <RequiredNodeCard
+                    {!focusedChoice ? <RequiredNodeCard
                         tree={tree}
                         selectedNode={selectedNode}
                         isPublished={isPublished}
@@ -68,10 +76,13 @@ export default function InspectorPanel({
                         typeHelperText={typeHelperText}
                         onUpdateSelectedNode={onUpdateSelectedNode}
                         onDeleteSelectedNode={onDeleteSelectedNode}
+                        renderTypeField={renderTypeField}
                         renderPromptField={renderPromptField}
                         renderExtraNodeFields={renderExtraNodeFields}
-                    />
-                    <ChoiceEditorList
+                        renderAnswerOptions={renderAnswerOptions}
+                        hideResponseFields={hideResponseFields}
+                    /> : null}
+                    {!selectionInspector || focusedChoice ? <ChoiceEditorList
                         tree={tree}
                         selectedNode={selectedNode}
                         focusChoiceId={focusChoiceId}
@@ -84,12 +95,16 @@ export default function InspectorPanel({
                         onSetChoiceOutcome={onSetChoiceOutcome}
                         outcomeOptions={outcomeOptions}
                         hideOutcomeField={hideOutcomeField}
-                        renderExtraChoiceFields={renderExtraChoiceFields}
+                        renderChoiceKey={renderChoiceKey}
+                        renderChoiceLabel={renderChoiceLabel}
+                        renderChoiceMatch={renderChoiceMatch}
+                                renderExtraChoiceFields={renderExtraChoiceFields}
                         choiceTypes={choiceTypes}
                         onSetChoiceType={onSetChoiceType}
                         onFocusChoice={onFocusChoice}
-                        collapsibleChoices={collapsibleChoices}
-                    />
+                        onlyChoiceId={selectionInspector ? focusChoiceId : undefined}
+                        collapsibleChoices={selectionInspector ? false : collapsibleChoices}
+                    /> : null}
                 </>
             ) : (
                 <div className={joinClasses(EDITOR_MUTED, EDITOR_EMPTY_STATE)}><em>{emptyStateText}</em></div>

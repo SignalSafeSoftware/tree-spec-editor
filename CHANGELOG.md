@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 — 2026-12-02
+
+Add nested choice navigation, key and label render slots, automatic-node support, and bounded panel content.
+
 ## 0.5.3 — 2026-11-29
 
 Qualify the editor shell with the rebuilt core 0.2.6 and React owner 0.3.6 on React 18.3.1 and 19.3.1, retaining UI-kit independence.
@@ -189,3 +193,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.3.0]: https://github.com/SignalSafeSoftware/tree-spec-editor/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/SignalSafeSoftware/tree-spec-editor/releases/tag/v0.2.3
 [0.2.2]: https://github.com/SignalSafeSoftware/tree-spec-editor/releases/tag/v0.2.2
+
+
+## Local multiple-selection implementation
+
+The inspector adds a Response type selector (Choose one / Select multiple), editable answer options, and exact-set/Otherwise matching in each route. Outgoing choice and transition IDs remain stable. Rules are validated by the shared TreeSpec v2 contract; the default remains single choice.
+
+`NodesPanel.showMiniMapControl` defaults to `true`; set it to `false` when placing the mini-map toggle in host settings. An empty tip and hidden toggle omit the footer.
+
+`NodesPanel.showChoiceCount` defaults to `true`; set it to `false` when the host displays the selected node count in a status bar.
+
+`InspectorPanel.renderAnswerOptions` replaces multiple-response answer option controls using the existing node render context. The default controls remain unchanged when omitted.
+
+`InspectorPanel.renderTypeField` overrides the Type field using node context; omitted by default to preserve generic editor presets.
+
+`InspectorPanel.renderChoiceMatch` replaces per-route answer matching controls using the existing choice render context. Default controls are preserved when omitted.
+
+Prompt nodes use the shared outlined question-bubble icon beside their key, with a Prompt tooltip and accessible label.
+
+`NodesPanel.nestedChoices` displays expandable node keys with selectable child choices via `focusChoiceId`, `onChoiceSelect`, and `onAddChoice`. `InspectorPanel.selectionInspector` displays node properties or only the selected choice. Both default to the existing layout.
+
+Align graph-outline chevrons, duplicate/add/delete actions and child-choice icons with the slide editor. Duplication remains an optional host action.
+
+`NodesPanel.onReorderChoice(nodeId, choiceId, index)` enables choice grippers within each nested node. Drag/drop and Up/Down keys preserve choice identity; node rows remain stationary.
+
+`InspectorPanel.hideResponseFields` omits input settings for host-owned display-only nodes.
+
+
+`InspectorPanel.renderChoiceKey` and `renderChoiceLabel` replace individual fields using the choice render context.

@@ -344,6 +344,37 @@ describe('InspectorPanel', () => {
         expect(onSetChoiceOutcome).toHaveBeenCalledWith('escalate', 'compromised');
     });
 
+    it('passes node context to a custom answer options editor', async () => {
+        const tree = createTree();
+        const selectedNode = startNode(tree);
+        selectedNode.response = {type: 'multiple', options: [{id: 'a', label: 'A'}]};
+        const renderAnswerOptions = vi.fn(() => React.createElement('div', {'data-testid': 'answer-options'}, 'Custom options'));
+        await act(async () => { renderer = TestRenderer.create(React.createElement(InspectorPanel, {
+            tree, selectedNode, onUpdateSelectedNode: vi.fn(), onAddChoice: vi.fn(), onDeleteChoice: vi.fn(), onSetChoiceTarget: vi.fn(), onSetChoiceOutcome: vi.fn(), renderAnswerOptions, renderChoiceMatch: () => React.createElement('div', {'data-testid': 'matched-options'}, 'Matched Options'), renderTypeField: () => React.createElement('input', {value: 'prompt', readOnly: true}),
+        })); });
+        expect(renderAnswerOptions).toHaveBeenCalledOnce();
+        expect(renderer!.root.findByProps({'data-testid': 'answer-options'})).toBeTruthy();
+        expect(renderer!.root.findAllByProps({'data-testid': 'matched-options'})).toHaveLength(2);
+        expect(renderer!.root.findAllByType('legend').some(item => item.children.includes('Answer options'))).toBe(false);
+    });
+
+    it.each([null, 'investigate', 'missing'])('inspects only the selected node or choice %s', async (focusChoiceId) => {
+        const tree=createTree();
+        await act(async()=>{renderer=TestRenderer.create(React.createElement(InspectorPanel,{
+            tree,selectedNode:startNode(tree),selectionInspector:true,focusChoiceId,onUpdateSelectedNode:vi.fn(),onAddChoice:vi.fn(),onDeleteChoice:vi.fn(),onSetChoiceTarget:vi.fn(),onSetChoiceOutcome:vi.fn(),
+        }));});
+        const choiceSelected=focusChoiceId==='investigate';
+        expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Required'))).toBe(!choiceSelected);
+        expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Choice properties'))).toBe(choiceSelected);
+        expect(renderer!.root.findAllByProps({'aria-label':'Add choice'})).toHaveLength(0);
+    });
+
+    it('omits response controls when the host supplies a display-only node', async()=>{
+        const tree=createTree();
+        await act(async()=>{renderer=TestRenderer.create(React.createElement(InspectorPanel,{tree,selectedNode:startNode(tree),hideResponseFields:true,onUpdateSelectedNode:vi.fn(),onAddChoice:vi.fn(),onDeleteChoice:vi.fn(),onSetChoiceTarget:vi.fn(),onSetChoiceOutcome:vi.fn()}));});
+        expect(renderer!.root.findAllByProps({'aria-label':'Response type'})).toHaveLength(0);
+    });
+
     it('renders renderExtraNodeFields output below the prompt', async () => {
         const tree = createTree();
         const renderExtraNodeFields = vi.fn(() =>
@@ -890,4 +921,21 @@ describe('InspectorPanel', () => {
         expect(choicesBodies[0].props.className).toContain('graph-editor-hidden');
         expect(choicesBodies[0].props['aria-hidden']).toBe(true);
     });
+});
+
+it('lets the host replace choice keys and labels with contextual fields', async () => {
+    const tree = createTree();
+    const update = vi.fn();
+    const key = vi.fn(() => React.createElement('span', { 'data-field': 'choice-key' }, 'Key editor'));
+    const label = vi.fn(() => React.createElement('span', { 'data-field': 'choice-label' }, 'Label editor'));
+    await act(async () => {
+        renderer = TestRenderer.create(React.createElement(InspectorPanel, {
+            tree, selectedNode: startNode(tree), selectionInspector: true, focusChoiceId: 'investigate',
+            onUpdateSelectedNode: update, onAddChoice: vi.fn(), onDeleteChoice: vi.fn(),
+            onSetChoiceTarget: vi.fn(), onSetChoiceOutcome: vi.fn(), renderChoiceKey: key, renderChoiceLabel: label,
+        }));
+    });
+    expect(renderer!.root.findByProps({ 'data-field': 'choice-key' }).children).toEqual(['Key editor']);
+    expect(key).toHaveBeenCalledWith(expect.objectContaining({ tree, node: startNode(tree), choice: startNode(tree).choices[0], onUpdateNode: update }));
+    expect(label).toHaveBeenCalledWith(expect.objectContaining({ transition: tree.transitions[0], isPublished: false }));
 });

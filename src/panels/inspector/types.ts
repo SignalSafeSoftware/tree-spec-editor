@@ -29,6 +29,12 @@ export interface ChoiceEditorSharedProps {
     choiceTypes?: ReadonlyArray<ChoiceTypeOption>;
     outcomeOptions: ReadonlyArray<{ value: string; label: string }>;
     hideOutcomeField: boolean;
+    onlyChoiceId?: string | null;
+    /** Replace route answer matching controls. */
+    /** Replace the choice label input. */
+    renderChoiceKey?: (ctx: InspectorChoiceRenderContext) => ReactNode;
+    renderChoiceLabel?: (ctx: InspectorChoiceRenderContext) => ReactNode;
+    renderChoiceMatch?: (ctx: InspectorChoiceRenderContext) => ReactNode;
     renderExtraChoiceFields?: (ctx: InspectorChoiceRenderContext) => ReactNode;
     onFocusChoice?: (choiceId: string) => void;
 }
@@ -60,6 +66,10 @@ export interface InspectorChoiceRenderContext {
 }
 
 export interface InspectorPanelProps {
+    /** Show either node properties or the focused choice properties. */
+    selectionInspector?: boolean;
+    /** Omit input-type controls for display-only hosts. */
+    hideResponseFields?: boolean;
     tree: EditorTree;
     selectedNode: EditorNode | null;
     focusChoiceId?: string | null;
@@ -89,10 +99,19 @@ export interface InspectorPanelProps {
      * field and the rest of the inspector. The host owns the rendered editor
      * and persists changes through `ctx.onUpdateNode`.
      */
+    /** Override the node Type field without changing stored node data. */
+    renderTypeField?: (ctx: InspectorNodeRenderContext) => ReactNode;
     renderPromptField?: (ctx: InspectorNodeRenderContext) => ReactNode;
     /** Render extra UI below the prompt field, scoped to the current node. */
+    /** Replace the multiple-response answer option controls. */
+    renderAnswerOptions?: (ctx: InspectorNodeRenderContext) => ReactNode;
     renderExtraNodeFields?: (ctx: InspectorNodeRenderContext) => ReactNode;
     /** Render extra UI below each choice card (after Next/Outcome). */
+    /** Replace route answer matching controls. */
+    /** Replace the choice label input. */
+    renderChoiceKey?: (ctx: InspectorChoiceRenderContext) => ReactNode;
+    renderChoiceLabel?: (ctx: InspectorChoiceRenderContext) => ReactNode;
+    renderChoiceMatch?: (ctx: InspectorChoiceRenderContext) => ReactNode;
     renderExtraChoiceFields?: (ctx: InspectorChoiceRenderContext) => ReactNode;
 
     /**

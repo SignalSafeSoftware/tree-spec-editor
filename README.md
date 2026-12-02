@@ -1268,3 +1268,29 @@ Choice inspector Label and Next controls honor the existing read-only state, inc
 ## Release and compatibility
 
 Release `0.5.1` replaces the public `AppearancePanel` / `AppearancePanelProps` exports with `EdgesPanel` / `EdgesPanelProps`. Migrate imports and JSX directly; no compatibility alias is shipped. The panel retains the existing host-rendered node controls and per-choice canvas styling contract. React 18 / React Flow 11 support is retained. See [current release preparation](docs/current-release-candidate.md) and [release gates](RELEASING.md).
+
+
+## Local multiple-selection implementation
+
+The inspector adds a Response type selector (Choose one / Select multiple), editable answer options, and exact-set/Otherwise matching in each route. Outgoing choice and transition IDs remain stable. Rules are validated by the shared TreeSpec v2 contract; the default remains single choice.
+
+`NodesPanel.showMiniMapControl` defaults to `true`; set it to `false` when placing the mini-map toggle in host settings. An empty tip and hidden toggle omit the footer.
+
+`NodesPanel.showChoiceCount` defaults to `true`; set it to `false` when the host displays the selected node count in a status bar.
+
+`InspectorPanel.renderAnswerOptions` replaces multiple-response answer option controls using the existing node render context. The default controls remain unchanged when omitted.
+
+`InspectorPanel.renderTypeField` overrides the Type field using node context; omitted by default to preserve generic editor presets.
+
+`InspectorPanel.renderChoiceMatch` replaces per-route answer matching controls using the existing choice render context. Default controls are preserved when omitted.
+
+`NodesPanel.nestedChoices` displays expandable node keys with selectable child choices via `focusChoiceId`, `onChoiceSelect`, and `onAddChoice`. `InspectorPanel.selectionInspector` displays node properties or only the selected choice. Both default to the existing layout.
+
+`NodesPanel.onDuplicateNode(nodeId)` enables the duplicate action in the nested outline. Outline actions use the shared theme icons.
+
+`NodesPanel.onReorderChoice(nodeId, choiceId, index)` enables choice grippers within each nested node. Drag/drop and Up/Down keys preserve choice identity; node rows remain stationary.
+
+`InspectorPanel.hideResponseFields` omits input settings for host-owned display-only nodes.
+
+
+`InspectorPanel.renderChoiceKey` and `renderChoiceLabel` replace individual fields using the choice render context.

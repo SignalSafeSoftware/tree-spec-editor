@@ -1,3 +1,4 @@
+import NodeResponseFields from './NodeResponseFields.js';
 import type { ChangeEvent, ReactNode } from 'react';
 import { useState } from 'react';
 
@@ -30,7 +31,10 @@ export default function RequiredNodeCard({
     onUpdateSelectedNode,
     onDeleteSelectedNode,
     renderPromptField,
+    renderTypeField,
     renderExtraNodeFields,
+    renderAnswerOptions,
+    hideResponseFields = false,
 }: Readonly<{
     tree: EditorTree;
     selectedNode: EditorNode;
@@ -39,7 +43,10 @@ export default function RequiredNodeCard({
     typeHelperText: string;
     onUpdateSelectedNode: (patch: Partial<EditorNode>) => void;
     onDeleteSelectedNode?: () => void;
+    renderTypeField?: (ctx: InspectorNodeRenderContext) => ReactNode;
     renderPromptField?: (ctx: InspectorNodeRenderContext) => ReactNode;
+    hideResponseFields?: boolean;
+    renderAnswerOptions?: (ctx: InspectorNodeRenderContext) => ReactNode;
     renderExtraNodeFields?: (ctx: InspectorNodeRenderContext) => ReactNode;
 }>) {
     const [requiredExpanded, setRequiredExpanded] = useState(true);
@@ -71,15 +78,15 @@ export default function RequiredNodeCard({
                 ) : null}
             </div>
             <div
-                className={joinClasses(EDITOR_CARD_BODY, !requiredExpanded && EDITOR_HIDDEN)}
+                className={joinClasses(EDITOR_CARD_BODY, 'graph-editor-panel-content', 'graph-editor-field-stack', !requiredExpanded && EDITOR_HIDDEN)}
                 aria-hidden={!requiredExpanded}
             >
-                <NodeTypeField
+                {renderTypeField ? renderTypeField({tree, node: selectedNode, isPublished, onUpdateNode: onUpdateSelectedNode}) : <NodeTypeField
                     selectedNode={selectedNode}
                     isPublished={isPublished}
                     onUpdateSelectedNode={onUpdateSelectedNode}
                     typeHelperText={typeHelperText}
-                />
+                />}
                 {renderPromptField ? (
                     renderPromptField({
                         tree,
@@ -99,6 +106,7 @@ export default function RequiredNodeCard({
                         />
                     </EditorField>
                 )}
+                {!hideResponseFields ? <NodeResponseFields optionsEditor={renderAnswerOptions?.({tree, node: selectedNode, isPublished, onUpdateNode: onUpdateSelectedNode})} node={selectedNode} disabled={isPublished} update={onUpdateSelectedNode} /> : null}
                 {renderExtraNodeFields
                     ? renderExtraNodeFields({
                           tree,
