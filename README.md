@@ -1,11 +1,13 @@
 # `@signalsafe/tree-spec-editor`
 
+[Try the graph editor](https://signalsafesoftware.github.io/tree-spec-editor/). The showcase reuses the maintained scenario graph composition; the runtime remains UI-kit agnostic.
+
 [![Build](https://github.com/SignalSafeSoftware/tree-spec-editor/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/SignalSafeSoftware/tree-spec-editor/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/@signalsafe/tree-spec-editor?logo=npm)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor)
 [![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/tree-spec-editor?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/tree-spec-editor/blob/main/LICENSE)
 
-Release candidate: Qualify the editor shell with the rebuilt core 0.2.6 and React owner 0.3.6 on React 18.3.1 and 19.3.1, retaining UI-kit independence. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
+Release 0.5.4 supports the TreeSpec 0.4.7, editor-core 0.2.7 and React canvas 0.3.7 cohort on React 18 and 19.
 
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
@@ -1270,7 +1272,7 @@ Choice inspector Label and Next controls honor the existing read-only state, inc
 Release `0.5.1` replaces the public `AppearancePanel` / `AppearancePanelProps` exports with `EdgesPanel` / `EdgesPanelProps`. Migrate imports and JSX directly; no compatibility alias is shipped. The panel retains the existing host-rendered node controls and per-choice canvas styling contract. React 18 / React Flow 11 support is retained. See [current release preparation](docs/current-release-candidate.md) and [release gates](RELEASING.md).
 
 
-## Local multiple-selection implementation
+## Graph authoring extensions
 
 The inspector adds a Response type selector (Choose one / Select multiple), editable answer options, and exact-set/Otherwise matching in each route. Outgoing choice and transition IDs remain stable. Rules are validated by the shared TreeSpec v2 contract; the default remains single choice.
 

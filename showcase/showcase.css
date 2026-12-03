@@ -1,0 +1,14 @@
+body {
+    margin: 0;
+}
+main {
+    padding: 1rem;
+}
+.graph-editor-workspace {
+    --editor-status-inset: 1rem;
+}
+nav[aria-label='Project links'] {
+    display: flex;
+    gap: 1rem;
+    margin-inline-start: auto;
+}
