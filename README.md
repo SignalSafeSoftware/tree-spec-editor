@@ -1296,3 +1296,9 @@ The inspector adds a Response type selector (Choose one / Select multiple), edit
 
 
 `InspectorPanel.renderChoiceKey` and `renderChoiceLabel` replace individual fields using the choice render context.
+
+Nested node outlines support `onDeleteChoice` alongside `onReorderChoice`. Choice rows own the move/delete controls; selection-only choice inspectors omit those duplicate actions.
+
+Canvas edge labels support per-choice `render_hints.editor.labelWidth` (80–600px, default 200px). Automatic layout reserves horizontal room for wrapping labels and separates incoming labels into lanes; label positions follow their connected nodes. These hints do not affect learner text.
+
+Node and choice tree actions appear only on the selected row. Both use the same native-button action group, padding, keyboard focus, and disabled behavior as the other editor trees.

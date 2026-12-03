@@ -99,3 +99,26 @@ it('omits grips when reordering is not available and ignores outside drops', () 
     act(() => root.findAllByType('li')[0].props.onDrop(drag));
     expect(drag.preventDefault).not.toHaveBeenCalled();
 });
+
+it.each(['a','b'])('shows native action buttons only on selected choice %s', selectedId => {
+    const reorder=vi.fn(), remove=vi.fn();
+    const root=mount({onReorder:reorder,onDelete:remove,selectedId});
+    expect(root.findAllByProps({'aria-label':'Delete choice'}).filter(item=>item.type==='button')).toHaveLength(1);
+    const up=root.findByProps({'aria-label':'Move choice up'});
+    const down=root.findByProps({'aria-label':'Move choice down'});
+    expect(up.props.disabled).toBe(selectedId==='a');
+    expect(down.props.disabled).toBe(selectedId==='b');
+    act(()=> (selectedId==='a'?down:up).props.onClick());
+    expect(reorder).toHaveBeenCalledWith(selectedId,selectedId==='a'?1:0);
+    act(()=>root.findByProps({'aria-label':'Delete choice'}).props.onClick());
+    expect(remove).toHaveBeenCalledWith(selectedId);
+});
+it('disables selected choice action buttons in published trees',()=>{
+    const root=mount({selectedId:'a',onReorder:vi.fn(),onDelete:vi.fn(),readOnly:true});
+    for(const label of ['Move choice up','Move choice down','Delete choice'])expect(root.findByProps({'aria-label':label}).props.disabled).toBe(true);
+});
+it('renders no mutation buttons without capabilities',()=>{
+    const root=mount({selectedId:'a'});
+    expect(root.findAllByProps({'aria-label':'Delete choice'})).toHaveLength(0);
+    expect(root.findAllByProps({'aria-label':'Move choice up'})).toHaveLength(0);
+});

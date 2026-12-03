@@ -99,7 +99,7 @@ export default function ChoiceEditorCard({
         choice, choiceTypes, Boolean(onSetChoiceType),
     );
 
-    const actions = (
+    const actions = onlyChoiceId ? null : (
         <div className={EDITOR_CHOICE_INSPECTOR_ACTIONS}>
             {onMoveChoice ? (
                 <>

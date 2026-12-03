@@ -1,3 +1,7 @@
+## 0.5.5 — 2026-12-03
+
+Align node and choice outline actions, expose edge-label wrapping width and remove redundant inspector actions.
+
 # Changelog
 
 ## 0.5.4 — 2026-12-02
@@ -221,3 +225,11 @@ Align graph-outline chevrons, duplicate/add/delete actions and child-choice icon
 
 
 `InspectorPanel.renderChoiceKey` and `renderChoiceLabel` replace individual fields using the choice render context.
+
+## Unreleased
+
+- Move choice move/delete actions into the nested node outline and omit duplicate actions from the selected choice inspector.
+
+- Local: wrap canvas edge labels using authored label width and reserve label space during automatic layout.
+
+- Align selected-row node/choice actions with shared editor spacing and native button interaction.

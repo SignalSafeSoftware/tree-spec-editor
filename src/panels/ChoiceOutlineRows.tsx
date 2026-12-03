@@ -1,3 +1,4 @@
+import { ChoiceOutlineActions } from './ChoiceOutlineActions.js';
 import { useRef, useState } from 'react';
 import type { EditorChoice } from '@signalsafe/tree-spec-editor-core';
 import { EDITOR_OUTLINE_CHOICE, EDITOR_TEXT_TRUNCATE, joinClasses } from '../ui/editorClasses.js';
@@ -7,6 +8,7 @@ export interface ChoiceOutlineRowsProps {
     selectedId?: string | null;
     readOnly: boolean;
     onSelect?: (id: string) => void;
+    onDelete?: (id: string) => void;
     onReorder?: (id: string, index: number) => void;
 }
 
@@ -17,6 +19,7 @@ export default function ChoiceOutlineRows({
     readOnly,
     onSelect,
     onReorder,
+    onDelete,
 }: Readonly<ChoiceOutlineRowsProps>) {
     const dragged = useRef<string | null>(null);
     const [dropId, setDropId] = useState<string | null>(null);
@@ -99,6 +102,8 @@ export default function ChoiceOutlineRows({
                         />
                         {choice.id}
                     </button>
+                    {selectedId === choice.id ? <ChoiceOutlineActions id={choice.id} index={index} count={choices.length}
+                        readOnly={readOnly} onReorder={onReorder} onDelete={onDelete} /> : null}
                 </li>
             ))}
         </>

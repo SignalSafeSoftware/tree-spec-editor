@@ -151,3 +151,15 @@ describe('ChoiceEdgeAppearanceFields', () => {
         expect(root.findByProps({ id: 'choice-edge-show-label-verify' }).props.disabled).toBe(true);
     });
 });
+it('edits wrap width and leaves invalid intermediate input uncommitted', () => {
+    const onPatch = vi.fn();
+    let renderer: TestRenderer.ReactTestRenderer;
+    act(() => { renderer = TestRenderer.create(React.createElement(ChoiceEdgeAppearanceFields, { choice: makeChoice({ render_hints: { editor: { labelWidth: 160 } } }), onPatch })); });
+    const input = renderer!.root.findByProps({ type: 'number' });
+    expect(input.props.value).toBe(160);
+    act(() => input.props.onChange({ target: { valueAsNumber: 240 } }));
+    expect(onPatch).toHaveBeenCalledWith({ labelWidth: 240 });
+    for (const valueAsNumber of [NaN, 79, 601]) act(() => input.props.onChange({ target: { valueAsNumber } }));
+    expect(onPatch).toHaveBeenCalledOnce();
+    act(() => renderer.unmount());
+});

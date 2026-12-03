@@ -53,14 +53,14 @@ it('shows active actions and keeps read-only controls disabled without disabling
         duplicate = vi.fn();
     const { root } = mount({
         active: true,
-        focusChoiceId: 'a',
+        focusChoiceId: null,
         onAddChoice: add,
         onDeleteNode: remove,
         onDuplicateNode: duplicate,
         readOnly: true,
     });
-    expect(root.findByProps({ title: 'a' }).props['aria-current']).toBe('true');
-    expect(root.findByProps({ title: 'question' }).props['aria-current']).toBeUndefined();
+    expect(root.findByProps({ title: 'a' }).props['aria-current']).toBeUndefined();
+    expect(root.findByProps({ title: 'question' }).props['aria-current']).toBe('true');
     expect(root.findByProps({ 'aria-label': 'Add choice to question' }).props.disabled).toBe(true);
     expect(root.findByProps({ 'aria-label': 'Delete node question' }).props.disabled).toBe(true);
     act(() => root.findByProps({ 'aria-label': 'Add choice to question' }).props.onClick());

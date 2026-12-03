@@ -24,6 +24,7 @@ export interface NodeChoiceOutlineProps {
     onAddChoice?: () => void;
     onDeleteNode?: () => void;
     onDuplicateNode?: () => void;
+    onDeleteChoice?: (choiceId: string) => void;
     onReorderChoice?: (choiceId: string, index: number) => void;
 }
 
@@ -40,6 +41,7 @@ export default function NodeChoiceOutline({
     onDeleteNode,
     onDuplicateNode,
     onReorderChoice,
+    onDeleteChoice,
 }: Readonly<NodeChoiceOutlineProps>) {
     const [expanded, setExpanded] = useState(active);
     const groupId = useId();
@@ -88,7 +90,8 @@ export default function NodeChoiceOutline({
                     ) : null}
                     {node.id}
                 </button>
-                {active && onDuplicateNode ? (
+                {active && !focusChoiceId ? <div className="graph-editor-outline-actions">
+                {onDuplicateNode ? (
                     <EditorIconButton
                         className="graph-editor-outline-action"
                         aria-label={`Duplicate node ${node.id}`}
@@ -102,7 +105,7 @@ export default function NodeChoiceOutline({
                         />
                     </EditorIconButton>
                 ) : null}
-                {active && onAddChoice ? (
+                {onAddChoice ? (
                     <EditorIconButton
                         className="graph-editor-outline-action"
                         aria-label={`Add choice to ${node.id}`}
@@ -116,7 +119,7 @@ export default function NodeChoiceOutline({
                         />
                     </EditorIconButton>
                 ) : null}
-                {active && onDeleteNode ? (
+                {onDeleteNode ? (
                     <EditorIconButton
                         className="graph-editor-outline-action graph-editor-btn--danger"
                         aria-label={`Delete node ${node.id}`}
@@ -130,6 +133,7 @@ export default function NodeChoiceOutline({
                         />
                     </EditorIconButton>
                 ) : null}
+                </div> : null}
             </div>
             <ul
                 id={groupId}
@@ -143,6 +147,7 @@ export default function NodeChoiceOutline({
                     readOnly={readOnly}
                     onSelect={onSelectChoice}
                     onReorder={onReorderChoice}
+                    onDelete={active ? onDeleteChoice : undefined}
                 />
             </ul>
         </div>
