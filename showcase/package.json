@@ -12,10 +12,10 @@
         "test": "playwright test --config playwright.config.ts"
     },
     "dependencies": {
-        "@signalsafe/learning-react": "0.3.4",
-        "@signalsafe/content-editor-react": "0.1.12",
-        "@signalsafe/tree-spec-editor": "0.5.4",
-        "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.17",
+        "@signalsafe/learning-react": "0.4.0",
+        "@signalsafe/content-editor-react": "0.1.13",
+        "@signalsafe/tree-spec-editor": "0.5.5",
+        "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.20",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-bootstrap": "2.10.10",

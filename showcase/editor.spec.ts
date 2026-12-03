@@ -9,7 +9,10 @@ test('gallery uses the current graph editor and keeps key renames linked', async
     await expect(page.locator('.graph-editor-status-label')).toHaveText('request:confirm');
     await expect(page.locator('.graph-editor-outline-choice').first()).toHaveText('confirm');
     await page.getByRole('tab', { name: 'Source', exact: true }).click();
-    const source = page.getByRole('application', { name: 'Scenario JSON', exact: true });
+    const source = page.getByRole('application', {
+        name: 'Scenario JSON',
+        exact: true,
+    });
     await expect(source).toContainText('confirm');
     const sourceText = await source.locator('.ace_content').innerText();
     await source.locator('.ace_text-input').press('x');
@@ -67,8 +70,42 @@ test('the published validation cohort retains multiple responses and automatic n
     await page.getByRole('menuitem', { name: 'Add node', exact: true }).click();
     await expect(page.getByLabel('Type', { exact: true })).toHaveValue('node');
     await page.getByLabel('Next node', { exact: true }).selectOption('request');
-    await expect(page.locator('.react-flow__edge').filter({ hasText: 'Next' })).toHaveCount(1);
+    await expect(page.locator('.graph-editor-edge-label').filter({ hasText: 'Next' })).toHaveText(
+        'Next → request',
+    );
+    await expect(page.locator('.react-flow__edge')).toHaveCount(3);
     await page.getByRole('tab', { name: 'Source', exact: true }).click();
-    const source = page.getByRole('application', { name: 'Scenario JSON', exact: true });
+    const source = page.getByRole('application', {
+        name: 'Scenario JSON',
+        exact: true,
+    });
     await expect(source).toContainText('wire_version');
+});
+
+test('toolbar preview counts the current choice and resets between runs', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Preview scenario', exact: true }).click();
+    const dialog = page.getByRole('dialog', {
+        name: 'TreeSpec graph editor',
+        exact: true,
+    });
+    await dialog
+        .getByRole('button', {
+            name: 'Call the requester using a number I already trust',
+            exact: true,
+        })
+        .click();
+    await expect(dialog.getByRole('heading', { name: 'Success', exact: true })).toBeVisible();
+    await expect(dialog.getByText('Safe: 1', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Restart preview', exact: true }).click();
+    await expect(dialog.locator('.modal-footer').getByRole('status')).toHaveText('1/1');
+    await dialog
+        .getByRole('button', {
+            name: 'Reply to the message and ask for payment details',
+            exact: true,
+        })
+        .click();
+    await expect(dialog.getByRole('heading', { name: 'Failed', exact: true })).toBeVisible();
+    await expect(dialog.getByText('Safe: 0', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Compromised: 1', { exact: true })).toBeVisible();
 });
