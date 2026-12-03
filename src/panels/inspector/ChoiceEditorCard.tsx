@@ -54,6 +54,61 @@ function choicesWithUpdatedLabel(node: EditorNode, choiceId: string, label: stri
     );
 }
 
+function ChoiceKeyField({choice, tree, selectedNode, isPublished, onUpdateSelectedNode,
+    renderChoiceKey, choiceTypes, onSetChoiceType, usedChoiceTypeIds}: Readonly<Pick<ChoiceEditorSharedProps,
+    'tree' | 'selectedNode' | 'isPublished' | 'onUpdateSelectedNode' |
+    'renderChoiceKey' | 'choiceTypes' | 'onSetChoiceType'> & {
+    choice: EditorChoice; usedChoiceTypeIds: Set<string>;
+}>) {
+    const {showTypeSelect, isCustomType} = choiceTypeSelection(choice, choiceTypes, Boolean(onSetChoiceType));
+    const transition = getTransition(tree, selectedNode.id, choice.id);
+    if (renderChoiceKey) return renderChoiceKey({
+                        tree, node: selectedNode, choice, transition,
+                        isPublished, onUpdateNode: onUpdateSelectedNode,
+                    });
+    if (showTypeSelect) return (
+                        <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
+                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
+                            <EditorSelect
+                                value={isCustomType ? '__custom__' : choice.id}
+                                disabled={isPublished}
+                                aria-label={`Choice type for ${choice.id}`}
+                                onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+                                    const nextTypeId = event.target.value;
+                                    if (nextTypeId && nextTypeId !== '__custom__') {
+                                        const type = choiceTypes!.find((item) => item.id === nextTypeId);
+                                        onSetChoiceType!(choice.id, nextTypeId, type?.label);
+                                    }
+                                }}
+                            >
+                                {choiceTypes!.map((type) => (
+                                    <option
+                                        key={type.id}
+                                        value={type.id}
+                                        disabled={
+                                            type.id !== choice.id && usedChoiceTypeIds.has(type.id)
+                                        }
+                                        title={type.label}
+                                    >
+                                        {type.id}
+                                    </option>
+                                ))}
+                                {isCustomType ? (
+                                    <option value="__custom__">{choice.id} (custom)</option>
+                                ) : null}
+                            </EditorSelect>
+                        </EditorField>);
+    return (
+                        <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
+                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
+                            <EditorInput
+                                readOnly
+                                className="graph-editor-input--plain graph-editor-text--uppercase graph-editor-text--semibold"
+                                value={choice.id}
+                            />
+                        </EditorField>);
+}
+
 export default function ChoiceEditorCard({
     choice,
     tree,
@@ -95,9 +150,6 @@ export default function ChoiceEditorCard({
     const outcomeValue = transition?.outcome ?? outcomeOptions[0]?.value ?? '';
     const isFocused = !onlyChoiceId && focusChoiceId === choice.id;
     const showOutcome = !hideOutcomeField && targetNodeId === END_NODE_ID;
-    const { showTypeSelect, isCustomType } = choiceTypeSelection(
-        choice, choiceTypes, Boolean(onSetChoiceType),
-    );
 
     const actions = onlyChoiceId ? null : (
         <div className={EDITOR_CHOICE_INSPECTOR_ACTIONS}>
@@ -143,51 +195,10 @@ export default function ChoiceEditorCard({
         <div className="graph-editor-field-stack">
             <div className={joinClasses(EDITOR_CHOICE_INSPECTOR_HEADER, EDITOR_FLEX_BETWEEN, EDITOR_SPACING_MB_2)}>
                 <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_FLEX_GROW_1, EDITOR_MIN_W_0, 'graph-editor-flex--gap')}>
-                    {renderChoiceKey ? renderChoiceKey({
-                        tree, node: selectedNode, choice, transition,
-                        isPublished, onUpdateNode: onUpdateSelectedNode,
-                    }) : showTypeSelect ? (
-                        <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
-                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
-                            <EditorSelect
-                                value={isCustomType ? '__custom__' : choice.id}
-                                disabled={isPublished}
-                                aria-label={`Choice type for ${choice.id}`}
-                                onChange={(event: ChangeEvent<HTMLSelectElement>) => {
-                                    const nextTypeId = event.target.value;
-                                    if (nextTypeId && nextTypeId !== '__custom__') {
-                                        const type = choiceTypes!.find((item) => item.id === nextTypeId);
-                                        onSetChoiceType!(choice.id, nextTypeId, type?.label);
-                                    }
-                                }}
-                            >
-                                {choiceTypes!.map((type) => (
-                                    <option
-                                        key={type.id}
-                                        value={type.id}
-                                        disabled={
-                                            type.id !== choice.id && usedChoiceTypeIds.has(type.id)
-                                        }
-                                        title={type.label}
-                                    >
-                                        {type.id}
-                                    </option>
-                                ))}
-                                {isCustomType ? (
-                                    <option value="__custom__">{choice.id} (custom)</option>
-                                ) : null}
-                            </EditorSelect>
-                        </EditorField>
-                    ) : (
-                        <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
-                            <EditorLabel className={EDITOR_SPACING_MB_1}>Choice key</EditorLabel>
-                            <EditorInput
-                                readOnly
-                                className="graph-editor-input--plain graph-editor-text--uppercase graph-editor-text--semibold"
-                                value={choice.id}
-                            />
-                        </EditorField>
-                    )}
+                    <ChoiceKeyField choice={choice} tree={tree} selectedNode={selectedNode}
+                        isPublished={isPublished} onUpdateSelectedNode={onUpdateSelectedNode}
+                        renderChoiceKey={renderChoiceKey} choiceTypes={choiceTypes}
+                        onSetChoiceType={onSetChoiceType} usedChoiceTypeIds={usedChoiceTypeIds} />
                     {hideOutcomeField ? null : (
                         <EditorField className={joinClasses(EDITOR_SPACING_MB_0, EDITOR_FLEX_FILL, EDITOR_MIN_W_0)}>
                             <EditorLabel className={EDITOR_SPACING_MB_1}>Outcome</EditorLabel>

@@ -113,87 +113,18 @@ function isNodeRowSelected(
     return selection.kind === GRAPH_SELECTION_KIND.NODE && selection.id === nodeId;
 }
 
-export default function NodesPanel({
-    tree,
-    nodeSearch,
-    selection,
-    focusNodeId = null,
-    showMiniMap,
-    showMiniMapControl = true,
-    showChoiceCount = true,
-    nestedChoices = false,
-    focusChoiceId,
-    onChoiceSelect,
-    onAddChoice,
-    onDuplicateNode,
-    onReorderChoice,
-    onDeleteChoice,
-    onNodeSearchChange,
-    onNodeSelect,
-    onShowMiniMapChange,
-    searchPlaceholder = 'Search nodes\u2026',
-    tipText = DEFAULT_TIP_TEXT,
-    onAddNode,
-    onDeleteNode,
-    isPublished = false,
-}: Readonly<NodesPanelProps>) {
-    const [expanded, setExpanded] = useState(true);
-    const filteredNodes = Object.values(tree.nodes)
-        .filter((n) => {
-            const q = nodeSearch.trim().toLowerCase();
-            if (!q) return true;
-            const hitPrompt = (n.prompt || '').toLowerCase().includes(q);
-            const hitId = n.id.toLowerCase().includes(q);
-            const hitType = (n.type || '').toLowerCase().includes(q);
-            const hitChoices = (n.choices ?? []).some(
-                (c) => (c.label || '').toLowerCase().includes(q) || c.id.toLowerCase().includes(q),
-            );
-            return hitPrompt || hitId || hitType || hitChoices;
-        })
-        .sort(compareNodesByTypeThenId);
+type NodeListRowProps = Pick<NodesPanelProps,
+    'focusChoiceId' | 'onDeleteChoice' | 'onChoiceSelect' | 'onAddChoice' |
+    'onDeleteNode' | 'onDuplicateNode' | 'onReorderChoice' | 'onNodeSelect'> & {
+    n: EditorNode; isSelected: boolean; nestedChoices: boolean; searching: boolean;
+    isPublished: boolean; showChoiceCount: boolean;
+};
 
-    return (
-        <div className={joinClasses(EDITOR_CARD, EDITOR_SPACING_MT_3)}>
-            <div className={joinClasses(EDITOR_CARD_HEADER, EDITOR_FLEX_BETWEEN)}>
-                <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_MIN_W_0)}>
-                    <span className="graph-editor-text--semibold">Nodes</span>
-                    <PanelHeaderCollapseCarets expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
-                </div>
-                {onAddNode ? (
-                    <EditorIconButton
-                        className={joinClasses(
-                            EDITOR_FLEX_SHRINK_0,
-                            'graph-editor-btn--primary',
-                            EDITOR_BTN_PANEL_ADD_NODE,
-                        )}
-                        aria-label="Add node"
-                        title="Add node"
-                        onClick={onAddNode}
-                    >
-                        +
-                    </EditorIconButton>
-                ) : null}
-            </div>
-            <div className={joinClasses('graph-editor-panel-content', !expanded && EDITOR_HIDDEN)} aria-hidden={expanded ? undefined : true}>
-                <EditorInput
-                    className="graph-editor-input--list-search"
-                    placeholder={searchPlaceholder}
-                    value={nodeSearch}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => onNodeSearchChange(e.target.value)}
-                />
-                <div className={joinClasses(EDITOR_SCROLL, 'overflow-auto-max-h-320')}>
-                    {filteredNodes.length === 0 ? (
-                            <div className={EDITOR_LIST}>
-                            <div className={joinClasses(EDITOR_LIST_ITEM, EDITOR_MUTED, EDITOR_EMPTY_STATE, 'graph-editor-text--sm')}>
-                                No matching nodes.
-                            </div>
-                        </div>
-                    ) : (
-                        <div className={EDITOR_LIST}>
-                            {filteredNodes.map((n) => {
-                                const isSelected = isNodeRowSelected(n.id, selection, focusNodeId);
+function NodeListRow({n, isSelected, nestedChoices, searching, isPublished, showChoiceCount,
+    focusChoiceId, onDeleteChoice, onChoiceSelect, onAddChoice, onDeleteNode,
+    onDuplicateNode, onReorderChoice, onNodeSelect}: Readonly<NodeListRowProps>) {
                                 const typeLabel = n.type || 'unknown';
-                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice} searching={Boolean(nodeSearch.trim())} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
+                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice} searching={searching} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
                                 return (
                                     <div
                                         key={n.id}
@@ -281,6 +212,94 @@ export default function NodesPanel({
                                         </div>
                                     </div>
                                 );
+}
+
+export default function NodesPanel({
+    tree,
+    nodeSearch,
+    selection,
+    focusNodeId = null,
+    showMiniMap,
+    showMiniMapControl = true,
+    showChoiceCount = true,
+    nestedChoices = false,
+    focusChoiceId,
+    onChoiceSelect,
+    onAddChoice,
+    onDuplicateNode,
+    onReorderChoice,
+    onDeleteChoice,
+    onNodeSearchChange,
+    onNodeSelect,
+    onShowMiniMapChange,
+    searchPlaceholder = 'Search nodes\u2026',
+    tipText = DEFAULT_TIP_TEXT,
+    onAddNode,
+    onDeleteNode,
+    isPublished = false,
+}: Readonly<NodesPanelProps>) {
+    const [expanded, setExpanded] = useState(true);
+    const filteredNodes = Object.values(tree.nodes)
+        .filter((n) => {
+            const q = nodeSearch.trim().toLowerCase();
+            if (!q) return true;
+            const hitPrompt = (n.prompt || '').toLowerCase().includes(q);
+            const hitId = n.id.toLowerCase().includes(q);
+            const hitType = (n.type || '').toLowerCase().includes(q);
+            const hitChoices = (n.choices ?? []).some(
+                (c) => (c.label || '').toLowerCase().includes(q) || c.id.toLowerCase().includes(q),
+            );
+            return hitPrompt || hitId || hitType || hitChoices;
+        })
+        .sort(compareNodesByTypeThenId);
+
+    return (
+        <div className={joinClasses(EDITOR_CARD, EDITOR_SPACING_MT_3)}>
+            <div className={joinClasses(EDITOR_CARD_HEADER, EDITOR_FLEX_BETWEEN)}>
+                <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_MIN_W_0)}>
+                    <span className="graph-editor-text--semibold">Nodes</span>
+                    <PanelHeaderCollapseCarets expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
+                </div>
+                {onAddNode ? (
+                    <EditorIconButton
+                        className={joinClasses(
+                            EDITOR_FLEX_SHRINK_0,
+                            'graph-editor-btn--primary',
+                            EDITOR_BTN_PANEL_ADD_NODE,
+                        )}
+                        aria-label="Add node"
+                        title="Add node"
+                        onClick={onAddNode}
+                    >
+                        +
+                    </EditorIconButton>
+                ) : null}
+            </div>
+            <div className={joinClasses('graph-editor-panel-content', !expanded && EDITOR_HIDDEN)} aria-hidden={expanded ? undefined : true}>
+                <EditorInput
+                    className="graph-editor-input--list-search"
+                    placeholder={searchPlaceholder}
+                    value={nodeSearch}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => onNodeSearchChange(e.target.value)}
+                />
+                <div className={joinClasses(EDITOR_SCROLL, 'overflow-auto-max-h-320')}>
+                    {filteredNodes.length === 0 ? (
+                            <div className={EDITOR_LIST}>
+                            <div className={joinClasses(EDITOR_LIST_ITEM, EDITOR_MUTED, EDITOR_EMPTY_STATE, 'graph-editor-text--sm')}>
+                                No matching nodes.
+                            </div>
+                        </div>
+                    ) : (
+                        <div className={EDITOR_LIST}>
+                            {filteredNodes.map((n) => {
+                                return <NodeListRow key={n.id} n={n}
+                                    isSelected={isNodeRowSelected(n.id, selection, focusNodeId)}
+                                    nestedChoices={nestedChoices} searching={Boolean(nodeSearch.trim())}
+                                    isPublished={isPublished} showChoiceCount={showChoiceCount}
+                                    focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice}
+                                    onChoiceSelect={onChoiceSelect} onAddChoice={onAddChoice}
+                                    onDeleteNode={onDeleteNode} onDuplicateNode={onDuplicateNode}
+                                    onReorderChoice={onReorderChoice} onNodeSelect={onNodeSelect} />;
                             })}
                         </div>
                     )}

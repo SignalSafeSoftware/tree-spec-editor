@@ -49,12 +49,13 @@ export default function NodeChoiceOutline({
         if (active) setExpanded(true);
     }, [active, focusChoiceId]);
     const open = expanded || searching;
+    const nodeSelected = active && !focusChoiceId;
     return (
         <div className={EDITOR_OUTLINE_NODE}>
             <div
                 className={joinClasses(
                     EDITOR_OUTLINE_ROW,
-                    active && !focusChoiceId && 'graph-editor-list__item--selected',
+                    nodeSelected && 'graph-editor-list__item--selected',
                 )}
             >
                 <button
@@ -74,7 +75,7 @@ export default function NodeChoiceOutline({
                     type="button"
                     className={joinClasses(EDITOR_OUTLINE_SELECT, EDITOR_TEXT_TRUNCATE)}
                     title={node.id}
-                    aria-current={active && !focusChoiceId ? 'true' : undefined}
+                    aria-current={nodeSelected ? 'true' : undefined}
                     onClick={() => {
                         setExpanded(true);
                         onSelectNode();
@@ -90,7 +91,7 @@ export default function NodeChoiceOutline({
                     ) : null}
                     {node.id}
                 </button>
-                {active && !focusChoiceId ? <div className="graph-editor-outline-actions">
+                {nodeSelected ? <div className="graph-editor-outline-actions">
                 {onDuplicateNode ? (
                     <EditorIconButton
                         className="graph-editor-outline-action"
