@@ -24,6 +24,11 @@ import { EditorIconButton } from '../../ui/primitives.js';
 import ChoiceEditorCard from './ChoiceEditorCard.js';
 import type { ChoiceEditorSharedProps } from './types.js';
 
+function choicePanelTitle(onlyChoiceId: string | null | undefined, multiple: boolean): string {
+    if (onlyChoiceId) return 'Choice properties';
+    return multiple ? 'Routes' : 'Choices';
+}
+
 export default function ChoiceEditorList({
     tree,
     selectedNode,
@@ -63,7 +68,7 @@ export default function ChoiceEditorList({
         <div className={joinClasses(EDITOR_CARD, EDITOR_SPACING_MT_3)}>
             <div className={joinClasses(EDITOR_CARD_HEADER, EDITOR_FLEX_BETWEEN)}>
                 <div className={joinClasses(EDITOR_FLEX_ROW, EDITOR_MIN_W_0)}>
-                    <span className="graph-editor-text--semibold">{onlyChoiceId ? 'Choice properties' : selectedNode.response?.type === 'multiple' ? 'Routes' : 'Choices'}</span>
+                    <span className="graph-editor-text--semibold">{choicePanelTitle(onlyChoiceId, selectedNode.response?.type === 'multiple')}</span>
                     <PanelHeaderCollapseCarets
                         expanded={choicesExpanded}
                         onToggle={() => setChoicesExpanded((v) => !v)}

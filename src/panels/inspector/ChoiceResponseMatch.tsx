@@ -1,5 +1,11 @@
 import type {EditorChoice, EditorNode} from '@signalsafe/tree-spec-editor-core';
 
+function otherwiseChoice(item: EditorChoice, choiceId: string): EditorChoice {
+    if (item.id === choiceId) return {...item, match: {otherwise: true}};
+    if (item.match && 'otherwise' in item.match) return {...item, match: {selected: []}};
+    return item;
+}
+
 export default function ChoiceResponseMatch({node, choice, disabled, update}: Readonly<{node: EditorNode; choice: EditorChoice; disabled: boolean; update: (patch: Partial<EditorNode>) => void}>) {
     if (node.response?.type !== 'multiple') return null;
     const selected = choice.match && 'selected' in choice.match ? choice.match.selected : [];
@@ -11,7 +17,7 @@ export default function ChoiceResponseMatch({node, choice, disabled, update}: Re
         <legend>Match answers for {choice.label || choice.id}</legend>
         <label><input type="checkbox" checked={otherwise} onChange={event => {
             if (!event.target.checked) {setMatch([]); return;}
-            update({choices: node.choices.map(item => item.id === choice.id ? {...item, match: {otherwise: true}} : item.match && 'otherwise' in item.match ? {...item, match: {selected: []}} : item)});
+            update({choices: node.choices.map(item => otherwiseChoice(item, choice.id))});
         }} /> Otherwise (all unmatched combinations)</label>
         {!otherwise && <>
             <p>Match exactly these options. Order does not matter. No options means an empty answer.</p>
