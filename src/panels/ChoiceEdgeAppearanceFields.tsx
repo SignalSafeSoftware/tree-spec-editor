@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 
 import {
+    DEFAULT_EDGE_LABEL_WIDTH,
     EDITOR_EDGE_TYPE_OPTIONS,
     getChoiceEdgeHints,
     resolveEdgeStrokeColorForDisplay,
@@ -54,6 +55,15 @@ export default function ChoiceEdgeAppearanceFields({
                     onPatch({ showLabel: event.target.checked })
                 }
             />
+            <EditorField className={EDITOR_SPACING_MB_2}>
+                <EditorLabel htmlFor={`edge-label-width-${choice.id}`}>Label wrap width (px)</EditorLabel>
+                <EditorInput id={`edge-label-width-${choice.id}`} type="number" min={80} max={600}
+                    value={hints.labelWidth ?? DEFAULT_EDGE_LABEL_WIDTH} disabled={isPublished}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                        const width = event.target.valueAsNumber;
+                        if (Number.isFinite(width) && width >= 80 && width <= 600) onPatch({ labelWidth: width });
+                    }} />
+            </EditorField>
             <EditorField className={EDITOR_SPACING_MB_2}>
                 <EditorLabel className={joinClasses('graph-editor-text--sm', EDITOR_SPACING_MB_1)}>Stroke color</EditorLabel>
                 <div className={joinClasses(EDITOR_FLEX_ROW, 'graph-editor-flex--gap')}>

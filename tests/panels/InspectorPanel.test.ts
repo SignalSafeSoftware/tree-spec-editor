@@ -367,6 +367,7 @@ describe('InspectorPanel', () => {
         expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Required'))).toBe(!choiceSelected);
         expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Choice properties'))).toBe(choiceSelected);
         expect(renderer!.root.findAllByProps({'aria-label':'Add choice'})).toHaveLength(0);
+        expect(renderer!.root.findAllByProps({'aria-label':'Delete choice'})).toHaveLength(0);
     });
 
     it('omits response controls when the host supplies a display-only node', async()=>{

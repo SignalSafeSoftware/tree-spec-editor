@@ -57,6 +57,7 @@ export interface NodesPanelProps {
     onChoiceSelect?: (nodeId: string, choiceId: string) => void;
     onAddChoice?: () => void;
     onDuplicateNode?: (nodeId: string) => void;
+    onDeleteChoice?: (choiceId: string) => void;
     onReorderChoice?: (nodeId: string, choiceId: string, index: number) => void;
     onNodeSearchChange: (value: string) => void;
     onNodeSelect: (nodeId: string) => void;
@@ -126,6 +127,7 @@ export default function NodesPanel({
     onAddChoice,
     onDuplicateNode,
     onReorderChoice,
+    onDeleteChoice,
     onNodeSearchChange,
     onNodeSelect,
     onShowMiniMapChange,
@@ -191,7 +193,7 @@ export default function NodesPanel({
                             {filteredNodes.map((n) => {
                                 const isSelected = isNodeRowSelected(n.id, selection, focusNodeId);
                                 const typeLabel = n.type || 'unknown';
-                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} searching={Boolean(nodeSearch.trim())} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
+                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice} searching={Boolean(nodeSearch.trim())} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
                                 return (
                                     <div
                                         key={n.id}
