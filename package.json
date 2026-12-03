@@ -49,7 +49,7 @@
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "lint": "yarn typecheck",
+        "lint": "npm run typecheck",
         "typecheck": "tsc --noEmit",
         "pack:local": "npm pack --pack-destination ../../dist/reusable-npm",
         "release:check": "node ../../scripts/run-private-package-release-checks.mjs --mode prepublish",
