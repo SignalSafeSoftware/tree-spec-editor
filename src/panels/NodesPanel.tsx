@@ -94,9 +94,13 @@ function choiceLine(n: EditorNode): string {
     return `${count} choices`;
 }
 
+function nodeTypeLabel(node: EditorNode): string {
+    return node.type || 'unknown';
+}
+
 function compareNodesByTypeThenId(a: EditorNode, b: EditorNode): number {
-    const ta = a.type || 'unknown';
-    const tb = b.type || 'unknown';
+    const ta = nodeTypeLabel(a);
+    const tb = nodeTypeLabel(b);
     const oa = TYPE_SORT_ORDER.has(ta) ? TYPE_SORT_ORDER.get(ta)! : 1_000;
     const ob = TYPE_SORT_ORDER.has(tb) ? TYPE_SORT_ORDER.get(tb)! : 1_000;
     if (oa !== ob) return oa - ob;
@@ -120,11 +124,24 @@ type NodeListRowProps = Pick<NodesPanelProps,
     isPublished: boolean; showChoiceCount: boolean;
 };
 
-function NodeListRow({n, isSelected, nestedChoices, searching, isPublished, showChoiceCount,
+function NodeOutlineRow({n, isSelected, searching, isPublished,
     focusChoiceId, onDeleteChoice, onChoiceSelect, onAddChoice, onDeleteNode,
     onDuplicateNode, onReorderChoice, onNodeSelect}: Readonly<NodeListRowProps>) {
-                                const typeLabel = n.type || 'unknown';
-                                if (nestedChoices) return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice} searching={searching} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
+    return <NodeChoiceOutline key={n.id} node={n} active={isSelected} focusChoiceId={focusChoiceId} onDeleteChoice={onDeleteChoice} searching={searching} readOnly={isPublished} onSelectNode={() => onNodeSelect(n.id)} onSelectChoice={(choiceId) => onChoiceSelect?.(n.id, choiceId)} onAddChoice={onAddChoice} onDeleteNode={onDeleteNode ? () => onDeleteNode(n.id) : undefined} onDuplicateNode={onDuplicateNode ? () => onDuplicateNode(n.id) : undefined} onReorderChoice={onReorderChoice ? (choiceId, index) => onReorderChoice(n.id, choiceId, index) : undefined} />;
+}
+
+function NodeChoiceCount({node, visible, selected}: Readonly<{
+    node: EditorNode; visible: boolean; selected: boolean;
+}>) {
+    if (!visible) return null;
+    return <small className={selected ? undefined : EDITOR_MUTED}>{choiceLine(node)}</small>;
+}
+
+function NodeListRow(props: Readonly<NodeListRowProps>) {
+    const {n, isSelected, nestedChoices, isPublished, showChoiceCount,
+        onDeleteNode, onNodeSelect} = props;
+                                const typeLabel = nodeTypeLabel(n);
+    if (nestedChoices) return <NodeOutlineRow {...props} />;
                                 return (
                                     <div
                                         key={n.id}
@@ -188,9 +205,7 @@ function NodeListRow({n, isSelected, nestedChoices, searching, isPublished, show
                                                 >
                                                     {n.prompt || '(empty)'}
                                                 </p>
-                                                {showChoiceCount ? <small className={isSelected ? undefined : EDITOR_MUTED}>
-                                                    {choiceLine(n)}
-                                                </small> : null}
+                                                <NodeChoiceCount node={n} visible={showChoiceCount} selected={isSelected} />
                                             </button>
                                             {onDeleteNode ? (
                                                 <EditorIconButton
