@@ -1,3 +1,7 @@
+## 0.5.6 — 2026-12-03
+
+Adopt canvas 0.3.9, finish private outline refactors, enforce unexpected-console failures, and use bounded npm-based quality checks. Keep tree selection, choice controls, key renaming, and public optional-property contracts intact.
+
 ## 0.5.5 — 2026-12-03
 
 Align node and choice outline actions, expose edge-label wrapping width and remove redundant inspector actions.

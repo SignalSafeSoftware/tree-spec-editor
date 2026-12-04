@@ -181,6 +181,7 @@ export function runSmokePackage(config) {
                     name: 'smoke-consumer',
                     private: true,
                     type: 'module',
+                    allowScripts: { [pkg.name]: false },
                     dependencies,
                     devDependencies,
                 },
@@ -189,7 +190,7 @@ export function runSmokePackage(config) {
             )}\n`,
         );
 
-        run(['install', '--no-fund', '--no-audit'], { cwd: consumerDir });
+        run(['install', '--ignore-scripts', '--no-fund', '--no-audit'], { cwd: consumerDir });
 
         if (config.runtimeChecks?.length) {
             runRuntimeChecks(consumerDir, pkg.name, config.runtimeChecks);
