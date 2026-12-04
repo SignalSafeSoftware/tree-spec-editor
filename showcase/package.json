@@ -12,8 +12,8 @@
         "test": "playwright test --config playwright.config.ts"
     },
     "dependencies": {
-        "@signalsafe/learning-react": "0.4.2",
-        "@signalsafe/content-editor-react": "0.1.17",
+        "@signalsafe/learning-react": "0.4.3",
+        "@signalsafe/content-editor-react": "0.1.18",
         "@signalsafe/tree-spec-editor": "0.5.6",
         "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",
         "react": "19.3.1",
