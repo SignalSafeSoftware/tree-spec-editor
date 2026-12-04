@@ -138,95 +138,98 @@ function NodeChoiceCount({node, visible, selected}: Readonly<{
 }
 
 function NodeListRow(props: Readonly<NodeListRowProps>) {
-    const {n, isSelected, nestedChoices, isPublished, showChoiceCount,
-        onDeleteNode, onNodeSelect} = props;
-                                const typeLabel = nodeTypeLabel(n);
+    const { n, isSelected, nestedChoices, isPublished, showChoiceCount, onDeleteNode, onNodeSelect } = props;
+    const typeLabel = nodeTypeLabel(n);
     if (nestedChoices) return <NodeOutlineRow {...props} />;
-                                return (
-                                    <div
-                                        key={n.id}
-                                        className={joinClasses(
-                                            EDITOR_LIST_ITEM,
-                                            onDeleteNode && EDITOR_LIST_ITEM_WITH_DELETE,
-                                            isSelected && LIST_SELECTION_CLASS,
-                                            isSelected && LIST_SELECTION_TEXT_CLASS,
-                                        )}
-                                        aria-current={isSelected ? 'true' : undefined}
-                                    >
-                                        <div className={joinClasses(EDITOR_FLEX_BETWEEN, EDITOR_MIN_W_0)}>
-                                            <button
-                                                type="button"
-                                                className={joinClasses(
-                                                    'graph-editor-list__item-action',
-                                                    EDITOR_FLEX_GROW_1,
-                                                    EDITOR_TEXT_START,
-                                                    EDITOR_MIN_W_0,
-                                                )}
-                                                onClick={() => onNodeSelect(n.id)}
-                                            >
-                                                <div className={joinClasses(EDITOR_FLEX_BETWEEN, EDITOR_SPACING_MB_1, EDITOR_MIN_W_0)}>
-                                                    <div
-                                                        className={joinClasses(
-                                                            EDITOR_MIN_W_0,
-                                                            EDITOR_FLEX_GROW_1,
-                                                            EDITOR_TEXT_TRUNCATE,
-                                                            EDITOR_TEXT_START,
-                                                        )}
-                                                        title={`${n.id}, ${typeLabel}`}
-                                                    >
-                                                        <span
-                                                            className={joinClasses(
-                                                                'graph-editor-text--uppercase',
-                                                                'graph-editor-text--semibold',
-                                                                !isSelected && EDITOR_MUTED,
-                                                            )}
-                                                        >
-                                                            {n.type === 'prompt' ? <span className={EDITOR_PROMPT_ICON} role="img" aria-label="Prompt" title="Prompt" /> : null}
-                                                            {n.id}
-                                                        </span>
-                                                        {n.type !== 'prompt' ? (                                                        <span
-                                                            className={joinClasses(
-                                                                'graph-editor-text--uppercase',
-                                                                !isSelected && EDITOR_MUTED,
-                                                            )}
-                                                        >
-                                                            {`, ${typeLabel}`}
-                                                        </span>) : null}
-                                                    </div>
-                                                </div>
-                                                <p
-                                                    title={n.prompt || '(empty)'}
-                                                    className={joinClasses(
-                                                        'graph-editor-text--sm',
-                                                        EDITOR_TEXT_TRUNCATE,
-                                                        EDITOR_SPACING_MB_1,
-                                                        !isSelected && EDITOR_MUTED,
-                                                    )}
-                                                >
-                                                    {n.prompt || '(empty)'}
-                                                </p>
-                                                <NodeChoiceCount node={n} visible={showChoiceCount} selected={isSelected} />
-                                            </button>
-                                            {onDeleteNode ? (
-                                                <EditorIconButton
-                                                    className={joinClasses(
-                                                        EDITOR_FLEX_SHRINK_0,
-                                                        EDITOR_BTN_DELETE_NODE,
-                                                        isPublished
-                                                            ? 'graph-editor-btn--disabled'
-                                                            : 'graph-editor-btn--danger',
-                                                    )}
-                                                    aria-label={`Delete node ${n.id}`}
-                                                    title="Delete node"
-                                                    disabled={isPublished}
-                                                    onClick={() => onDeleteNode(n.id)}
-                                                >
-                                                    🗑
-                                                </EditorIconButton>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                );
+    return (
+        <div
+            key={n.id}
+            className={joinClasses(
+                EDITOR_LIST_ITEM,
+                onDeleteNode && EDITOR_LIST_ITEM_WITH_DELETE,
+                isSelected && LIST_SELECTION_CLASS,
+                isSelected && LIST_SELECTION_TEXT_CLASS,
+            )}
+            aria-current={isSelected ? 'true' : undefined}
+        >
+            <div className={joinClasses(EDITOR_FLEX_BETWEEN, EDITOR_MIN_W_0)}>
+                <button
+                    type="button"
+                    className={joinClasses(
+                        'graph-editor-list__item-action',
+                        EDITOR_FLEX_GROW_1,
+                        EDITOR_TEXT_START,
+                        EDITOR_MIN_W_0,
+                    )}
+                    onClick={() => onNodeSelect(n.id)}
+                >
+                    <div className={joinClasses(EDITOR_FLEX_BETWEEN, EDITOR_SPACING_MB_1, EDITOR_MIN_W_0)}>
+                        <div
+                            className={joinClasses(
+                                EDITOR_MIN_W_0,
+                                EDITOR_FLEX_GROW_1,
+                                EDITOR_TEXT_TRUNCATE,
+                                EDITOR_TEXT_START,
+                            )}
+                            title={`${n.id}, ${typeLabel}`}
+                        >
+                            <span
+                                className={joinClasses(
+                                    'graph-editor-text--uppercase',
+                                    'graph-editor-text--semibold',
+                                    !isSelected && EDITOR_MUTED,
+                                )}
+                            >
+                                {n.type === 'prompt' ? (
+                                    <span
+                                        className={EDITOR_PROMPT_ICON}
+                                        role="img"
+                                        aria-label="Prompt"
+                                        title="Prompt"
+                                    />
+                                ) : null}
+                                {n.id}
+                            </span>
+                            {n.type !== 'prompt' ? (
+                                <span
+                                    className={joinClasses('graph-editor-text--uppercase', !isSelected && EDITOR_MUTED)}
+                                >
+                                    {`, ${typeLabel}`}
+                                </span>
+                            ) : null}
+                        </div>
+                    </div>
+                    <p
+                        title={n.prompt || '(empty)'}
+                        className={joinClasses(
+                            'graph-editor-text--sm',
+                            EDITOR_TEXT_TRUNCATE,
+                            EDITOR_SPACING_MB_1,
+                            !isSelected && EDITOR_MUTED,
+                        )}
+                    >
+                        {n.prompt || '(empty)'}
+                    </p>
+                    <NodeChoiceCount node={n} visible={showChoiceCount} selected={isSelected} />
+                </button>
+                {onDeleteNode ? (
+                    <EditorIconButton
+                        className={joinClasses(
+                            EDITOR_FLEX_SHRINK_0,
+                            EDITOR_BTN_DELETE_NODE,
+                            isPublished ? 'graph-editor-btn--disabled' : 'graph-editor-btn--danger',
+                        )}
+                        aria-label={`Delete node ${n.id}`}
+                        title="Delete node"
+                        disabled={isPublished}
+                        onClick={() => onDeleteNode(n.id)}
+                    >
+                        🗑
+                    </EditorIconButton>
+                ) : null}
+            </div>
+        </div>
+    );
 }
 
 export default function NodesPanel({
