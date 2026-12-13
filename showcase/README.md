@@ -10,6 +10,10 @@ root coverage. Node 22 CI runs library/build-guard tests separately from this
 Node 24 demonstration cohort. The JSONEditor build guard checks the unchanged
 vendored files against the exact dependency recorded in this project's lock.
 
-Content Editor 0.1.18 / MDXEditor 4.5.0 remains pending adoption of the approved
-Content Editor 0.1.19 registry release for the live-editor sanitation fix.
-Disposable archive-fixture qualification does not change this registry lock.
+The gallery locks the verified Content Editor 0.1.19 registry release and
+MDXEditor 4.6.3 for the live-editor sanitation fix. Learning React 0.4.3 declares
+Content Editor 0.1.18 exactly, so npm's root override reference makes this private
+host's exact Content Editor dependency authoritative for the whole gallery.
+Strict peer/type checks and real browser interactions verify that compatible
+consumer patch. The earlier disposable archive fixture is preserved separately;
+normal installation now uses the approved registry archive.

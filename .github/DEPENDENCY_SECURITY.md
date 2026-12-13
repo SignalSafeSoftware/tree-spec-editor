@@ -88,7 +88,8 @@ verification, install both projects with scripts disabled before coverage tests.
 
 ## Contextual and pending December 2026 findings
 
-Picomatch 4.0.7 is present in Vite/Vitest tooling. The active
+Picomatch 4.0.7 is present in Vite/Vitest tooling and the gallery's
+Content Editor -> Puck CLI production dependency chain. The active
 [CVE-2026-138148](https://github.com/advisories/GHSA-xf29-59h2-f9gj) concerns glob
 exclusions used as resource-access controls; no fixed release is identified.
 Installed Vite 8.3.8 really uses Picomatch `fsDenyGlob` in
@@ -99,20 +100,28 @@ trusted built `dist` directory through Vite's static preview middleware, without
 calling that development file-loading guard. Build, test discovery, theme asset
 and coverage globs are checked-in patterns over repository/installed inputs;
 application edits remain React state and do not create filesystem/glob/archive
-entries. The reusable package's installed production graph contains neither
-Vite nor Picomatch. These specific configured paths support a scoped Safe
+entries. The actual gallery browser module graph contains neither Picomatch nor the
+Puck CLI; no gallery command invokes that CLI. The reusable package's installed
+production graph contains neither Vite nor Picomatch. These specific configured paths support a scoped Safe
 recommendation; provider disposition and independent review remain separate.
 The withdrawn [CVE-2026-112366](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
 is a separate record and does not settle the active issue.
 
-The normal showcase still resolves Content Editor 0.1.18 and MDXEditor 4.5.0.
-This is a genuine reachable live-editor issue: App -> ScenarioGraphDraftEditor
--> ScenarioGraphEditorSurface/NodePromptFields/ScenarioChoiceFeedback ->
-MarkdownEditor -> MDXEditor. A zero npm audit does not settle the maintainer's
-HTML sanitation fix. Adoption remains pending the approved Content Editor
-0.1.19 registry release; a disposable fixture using the approved producer archive
-is separate qualification evidence, not registry adoption. The reusable
-TreeSpec editor runtime dependency graph has no Content Editor or MDX dependency.
+The normal showcase adopts the verified Content Editor 0.1.19 registry release
+and MDXEditor 4.6.3 for the maintainer's live-editor HTML sanitation fix. The
+reachable path is App -> ScenarioGraphDraftEditor -> ScenarioGraphEditorSurface/
+NodePromptFields/ScenarioChoiceFeedback -> MarkdownEditor -> MDXEditor.
+Learning React 0.4.3 declares Content Editor 0.1.18 exactly, so the private
+showcase uses npm's root override reference to its own exact Content Editor
+0.1.19 dependency. This keeps the actual live-editor graph on the supported fix
+without changing Learning React's published manifest or the reusable package's
+runtime dependencies. Strict peer/type checks and real gallery interactions
+verify this consumer patch adoption. No resolved Content Editor 0.1.18 or MDXEditor
+4.5.0 package remains in its lock or installed graph. The registry archive matches the approved
+producer SHA256 b340f2d4aa06515a68f6c2a9d73aa1ab4835e1cae32c8599f12a49ffaf989a17.
+The prior disposable archive fixture remains historical qualification evidence.
+The reusable TreeSpec editor runtime dependency graph still has no Content
+Editor or MDX dependency.
 
 The supplied authenticated baseline contains zero code issues; the private
 hotspot API returned HTTP 404 and remains unknown. Fresh final-revision Sonar

@@ -49,7 +49,7 @@ describe('demonstration theme lifecycle', () => {
         expect(root.style.colorScheme).toBe(current!.colorScheme);
         act(() => renderer!.unmount());
         expect(links[2]!.remove).toHaveBeenCalled();
-        expect(links[2]!.onload).toBe(null);
+        expect(links[2]!.onload).toBeNull();
         expect(root.style.colorScheme).toBe('original');
     });
 });

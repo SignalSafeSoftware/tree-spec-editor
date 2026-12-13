@@ -14,7 +14,7 @@
     "dependencies": {
         "@dnd-kit/react": "0.4.0",
         "@radix-ui/react-popover": "1.3.1",
-        "@signalsafe/content-editor-react": "0.1.18",
+        "@signalsafe/content-editor-react": "0.1.19",
         "@signalsafe/learning-react": "0.4.3",
         "@signalsafe/tree-spec-editor": "0.5.6",
         "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",
@@ -40,5 +40,8 @@
         "jsoneditor": "9.10.0",
         "typescript": "7.0.2",
         "vite": "8.3.8"
+    },
+    "overrides": {
+        "@signalsafe/content-editor-react": "$@signalsafe/content-editor-react"
     }
 }
