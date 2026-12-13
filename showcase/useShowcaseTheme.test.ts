@@ -9,13 +9,10 @@ import { useShowcaseTheme } from './useShowcaseTheme';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('demonstration theme lifecycle', () => {
-    it('applies theme/mode preferences, recovers from load failures and restores the host', () => {
-        const attributes = new Map<string, string>();
-        const root = { dataset: {}, style: { colorScheme: 'original' },
-            getAttribute: (key: string) => attributes.get(key) ?? null,
-            setAttribute: (key: string, value: string) => attributes.set(key, value),
-            removeAttribute: vi.fn((key: string) => attributes.delete(key)),
-        };
+    it.each([undefined, 'previous', ''])('restores host theme %s after preferences and load recovery', (previous) => {
+        const dataset: DOMStringMap = {};
+        if (previous !== undefined) dataset.bsTheme = previous;
+        const root = { dataset, style: { colorScheme: 'original' } };
         const links: Array<{ rel: string; href: string; dataset: Record<string, string>; onload: (() => void) | null; onerror: (() => void) | null; remove: ReturnType<typeof vi.fn> }> = [];
         vi.stubGlobal('document', {
             documentElement: root,
@@ -44,12 +41,15 @@ describe('demonstration theme lifecycle', () => {
         expect(links[0]!.remove).toHaveBeenCalled();
         act(() => current!.site.onThemeChange('not-a-theme'));
         expect(links).toHaveLength(3);
-        attributes.set('data-bs-theme', 'previous');
+        expect(root.dataset.bsTheme).toBe('light');
         act(() => current!.site.onModeChange('dark'));
+        expect(root.dataset.bsTheme).toBe('dark');
         expect(root.style.colorScheme).toBe(current!.colorScheme);
         act(() => renderer!.unmount());
         expect(links[2]!.remove).toHaveBeenCalled();
         expect(links[2]!.onload).toBeNull();
         expect(root.style.colorScheme).toBe('original');
+        expect(root.dataset.bsTheme).toBe(previous);
+        expect(Object.hasOwn(root.dataset, 'bsTheme')).toBe(previous !== undefined);
     });
 });
