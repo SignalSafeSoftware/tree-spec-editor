@@ -49,3 +49,73 @@ OIDC credentials. A successful tagged OIDC publication was verified during the
 November 2026 migration. npm publishing jobs do not read `NPM_TOKEN` or
 `NODE_AUTH_TOKEN` secrets. Keep registry-install credentials separate from
 publishing and never restore a permanent publish token as a fallback.
+
+## Complete dependency and analysis coverage
+
+The existing required `Checks (Node 22)` and `Checks (Node 24)` jobs use npm
+11.21.2 and `npm run audit:dependencies`. Both the root and independent showcase
+lockfiles are audited at informational severity and above, including development,
+peer and optional dependencies and foreign-platform packages retained by the
+locks. Registry/process failures and nonzero audit results fail those checks.
+The Sonar job also requires successful checks and tests before analysis; its
+existing fork guard, quality-gate wait and publication guards remain in force.
+Dependabot monitors both owned npm projects.
+
+The showcase's existing JSONEditor 9.10.0 browser assets remain unchanged. Its
+exact version is now represented in the showcase development manifest and lock.
+The build guard compares all three vendored assets with that audited installed
+version. This verifies artifact identity; current transitive resolution alone
+does not prove the versions embedded when an upstream bundle was built. The
+bundle explicitly identifies Ace 1.15.2, Selectr 2.4.13, vanilla-picker 2.12.1 and
+URI.js 4.4.1. Supplemental advisory inventory covers those exact versions.
+The URI.js 4.4.1 schema/URI findings require contextual review: the actual
+Content Editor JsonTextEditor adapter supplies no `schema` or `schemaRefs` option
+and exposes neither through its props; editable document text reaches `setText`.
+This does not establish safety for another adapter that accepts schemas.
+
+Sonar analyzes reusable source, handwritten showcase code, its Vite configuration,
+the production build guard and workflows. Test support, Vitest/Playwright test
+configuration and packed-consumer harnesses are tests. The upstream generated
+JSONEditor vendor assets are excluded from first-party code analysis and is
+inventoried separately above; handwritten showcase code is not excluded.
+Real lcov includes the showcase entry, application, theme lifecycle, Vite config
+and build guard. The original per-file 100% statements, branches, functions and
+lines requirements remain enforced for `src/**`; uncovered showcase paths are
+reported honestly. The Node 24 suite installs the isolated gallery and runs its
+unit tests. Node 22 runs library and build-guard tests without loading the Node
+24 gallery dependency cohort (`LIBRARY_TESTS_ONLY=1`). For full local Node 24
+verification, install both projects with scripts disabled before coverage tests.
+
+## Contextual and pending December 2026 findings
+
+Picomatch 4.0.7 is present in Vite/Vitest tooling. The active
+[CVE-2026-138148](https://github.com/advisories/GHSA-xf29-59h2-f9gj) concerns glob
+exclusions used as resource-access controls; no fixed release is identified.
+Installed Vite 8.3.8 really uses Picomatch `fsDenyGlob` in
+`isFileLoadingAllowed`, so development scope alone is not a safety rationale.
+This repository has no configured Vite development-server command. Its only
+configured application server is `vite preview --host 127.0.0.1`, serving the
+trusted built `dist` directory through Vite's static preview middleware, without
+calling that development file-loading guard. Build, test discovery, theme asset
+and coverage globs are checked-in patterns over repository/installed inputs;
+application edits remain React state and do not create filesystem/glob/archive
+entries. The reusable package's installed production graph contains neither
+Vite nor Picomatch. These specific configured paths support a scoped Safe
+recommendation; provider disposition and independent review remain separate.
+The withdrawn [CVE-2026-112366](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+is a separate record and does not settle the active issue.
+
+The normal showcase still resolves Content Editor 0.1.18 and MDXEditor 4.5.0.
+This is a genuine reachable live-editor issue: App -> ScenarioGraphDraftEditor
+-> ScenarioGraphEditorSurface/NodePromptFields/ScenarioChoiceFeedback ->
+MarkdownEditor -> MDXEditor. A zero npm audit does not settle the maintainer's
+HTML sanitation fix. Adoption remains pending the approved Content Editor
+0.1.19 registry release; a disposable fixture using the approved producer archive
+is separate qualification evidence, not registry adoption. The reusable
+TreeSpec editor runtime dependency graph has no Content Editor or MDX dependency.
+
+The supplied authenticated baseline contains zero code issues; the private
+hotspot API returned HTTP 404 and remains unknown. Fresh final-revision Sonar
+code, hotspot, SCA/license/malicious inventories and hosted required checks remain
+completion requirements. Registry license metadata is inventory, not legal
+clearance; no new license policy or provider disposition is implied here.

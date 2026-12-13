@@ -30,11 +30,14 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
+            - name: Use reviewed npm advisory client
+              run: npm install --global --ignore-scripts npm@11.21.2
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
+
+            - name: Audit all owned frozen dependency inventories
+              run: npm run audit:dependencies
 
             - name: Lint
               run: npm run lint
@@ -60,16 +63,22 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
+            - name: Use reviewed npm advisory client
+              run: npm install --global --ignore-scripts npm@11.21.2
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
+
+            - name: Install isolated gallery test dependencies
+              if: matrix.node-version == '24'
+              run: npm ci --prefix showcase --ignore-scripts --engine-strict
 
             - name: Build before distribution tests
               run: npm run build
 
             - name: Test with coverage
+              env:
+                  LIBRARY_TESTS_ONLY: ${{ matrix.node-version == '22' && '1' || '' }}
               run: npm run test:coverage
 
             - name: Upload coverage
@@ -81,9 +90,10 @@ jobs:
 
     scan:
         name: SonarCloud scan
-        needs: tests
-        if: |
-            github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        needs: [checks, tests]
+        if: >-
+            ${{ !cancelled() &&
+            (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -92,6 +102,12 @@ jobs:
         env:
             SONAR_TOKEN: ${{ secrets.PACKAGES_SONAR_TOKEN }}
         steps:
+            - name: Require checks and complete dependency audits
+              if: needs.checks.result != 'success' || needs.tests.result != 'success'
+              run: |
+                  echo "::error::Checks, all owned dependency audits and tests must succeed."
+                  exit 1
+
             - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
@@ -100,11 +116,14 @@ jobs:
               with:
                   node-version: ${{ env.PUBLISH_NODE_VERSION }}
 
-            - name: Enable Yarn
-              run: corepack enable
+            - name: Use reviewed npm advisory client
+              run: npm install --global --ignore-scripts npm@11.21.2
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
+
+            - name: Install isolated gallery test dependencies
+              run: npm ci --prefix showcase --ignore-scripts --engine-strict
 
             - name: Build before distribution tests
               run: npm run build
@@ -153,8 +172,8 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
+            - name: Use reviewed npm advisory client
+              run: npm install --global --ignore-scripts npm@11.21.2
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
@@ -184,8 +203,6 @@ jobs:
 
             - name: Install npm with trusted publishing support
               run: npm install --global npm@11.21.2 --ignore-scripts
-            - name: Enable Yarn
-              run: corepack enable
 
             - name: Install dependencies
               run: npm ci --ignore-scripts

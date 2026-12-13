@@ -11,6 +11,14 @@ assert.ok(
         !library.devDependencies?.['@signalsafe/learning-react'],
     'Keep the Node 24 demonstration host outside the reusable library dependency graph',
 );
+// Keep the checked-in browser bundle tied to its audited exact dependency.
+for (const asset of ['jsoneditor.min.js', 'jsoneditor.min.css', 'img/jsoneditor-icons.svg']) {
+    assert.deepEqual(
+        readFileSync(resolve(showcaseRoot, 'public/jsoneditor', asset)),
+        readFileSync(resolve(showcaseRoot, 'node_modules/jsoneditor/dist', asset)),
+        `Vendored JSONEditor differs from the audited dependency: ${asset}`,
+    );
+}
 const root = resolve(showcaseRoot, 'dist');
 const html = readFileSync(resolve(root, 'index.html'), 'utf8');
 for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
