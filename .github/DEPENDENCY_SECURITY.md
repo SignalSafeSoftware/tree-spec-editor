@@ -68,7 +68,7 @@ version. This verifies artifact identity; current transitive resolution alone
 does not prove the versions embedded when an upstream bundle was built. The
 bundle explicitly identifies Ace 1.15.2, Selectr 2.4.13, vanilla-picker 2.12.1 and
 URI.js 4.4.1. Supplemental advisory inventory covers those exact versions.
-The URI.js 4.4.1 schema/URI findings require contextual review: the actual
+The URI.js 4.4.1 schema/URI findings have an independent contextual review: the actual
 Content Editor JsonTextEditor adapter supplies no `schema` or `schemaRefs` option
 and exposes neither through its props; editable document text reaches `setText`.
 This does not establish safety for another adapter that accepts schemas.
@@ -128,3 +128,31 @@ hotspot API returned HTTP 404 and remains unknown. Fresh final-revision Sonar
 code, hotspot, SCA/license/malicious inventories and hosted required checks remain
 completion requirements. Registry license metadata is inventory, not legal
 clearance; no new license policy or provider disposition is implied here.
+
+## Reviewed URI.js 4.4.1 context
+
+On 2026-12-13, independent review supported and the authorized provider review
+saved separate Safe decisions for these three records:
+
+| Advisory | Affected operation | Current input boundary |
+| --- | --- | --- |
+| [CVE-2026-103387](https://github.com/advisories/GHSA-cw9r-3wqp-32hm) | URI.parse mailto header handling | Document strings are not schema IDs/references passed to URI.parse. |
+| [CVE-2026-93690](https://github.com/advisories/GHSA-ffpj-9hx9-929p) | URI normalization/resolution and removeDotSegments | No document-controlled schema/base/reference URI reaches that path. |
+| [CVE-2026-93751](https://github.com/advisories/GHSA-7g43-p94j-qr58) | Invalid percent-decoding and downstream interpretation | No document URI is decoded or consumed as a path, header or authorization value. |
+
+The actual JSONEditor 9.10.0 assets embed URI.js 4.4.1 through the bundled Ajv
+schema resolver. Independent review compared all three unchanged vendor assets
+and all 306 installed Content 0.1.19 members with the approved registry archive.
+The actual adapter supplies no schema/schemaRefs/Ajv option, preserves document
+data through setText and does not compile a schema validator. A disposable
+browser exercised the unchanged minified vendor with ordinary URI and schema-key
+data in readonly and editable no-schema modes: schema, schemaRefs and validator
+remained null, data stayed intact and no reference URL request occurred.
+
+This does not claim URI.js is absent, patched or generally safe, and it does not
+rely on development scope or the current route being readonly. Re-review schema
+props, option spreading, schema inference/setSchema, new callers, URI decoding
+into paths/headers/security authority, vendor/adapter changes or a compatible
+fixed release. The separate Picomatch decisions and full upstream bundle SBOM
+limitation remain distinct. Final default-branch checks and inventories are still
+required after merge.
