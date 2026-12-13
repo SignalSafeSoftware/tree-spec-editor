@@ -156,3 +156,24 @@ into paths/headers/security authority, vendor/adapter changes or a compatible
 fixed release. The separate Picomatch decisions and full upstream bundle SBOM
 limitation remain distinct. Final default-branch checks and inventories are still
 required after merge.
+
+## Independent diff and flat consumer review
+
+A separate read-only reviewer checked the two remaining default-branch records
+on merged source 980200d1a2052baa9bfebffc36a3e21ad60fd0ae on 2026-12-13.
+For diff 5.2.2 / CVE-2026-147505, affected applyPatches patch application is not
+invoked: actual gallery behavior compares text, and the built gallery contains
+neither applyPatches nor loadFile code markers. For flat 5.0.2 / CVE-2026-119051,
+the actual gallery graph and public runtime import closure contain neither flat
+nor Puck. The exact Content 0.1.19 boundary additionally rejects ambiguous dotted
+and nested numeric keys and sparse arrays before Puck mount and controlled
+updates; unrestricted document path maps do not reach unflatten.
+
+The review traversed the public root and 105 owned/SignalSafe modules without
+unresolved internal imports, and compared all 306 installed Content files with
+the approved published archive. It supports separate, narrowly scoped Safe
+decisions for these current consumers, not upstream patch claims or generic
+development exemptions. Re-review patch application, unguarded Puck callers, new
+import/serving paths, untrusted file/archive/glob input or compatible fixed
+releases. The separate URI/Picomatch decisions and vendor SBOM limits remain
+distinct. This security document is outside the normal artifact allowlist.
