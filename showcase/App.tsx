@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScenarioGraphDraftEditor } from '@signalsafe/learning-react/scenarios/ScenarioGraphDraftEditor';
 import { LearningAppearanceContext } from '@signalsafe/learning-react/authoring/LearningAppearance';
 import type { TreeSpecWire } from '@signalsafe/tree-spec';
@@ -32,30 +32,32 @@ export function App() {
     const [value, setValue] = useState(initial);
     const [status, setStatus] = useState('');
     const { site, colorScheme, ready, error } = useShowcaseTheme();
-    if (!ready) return <p role="status">Loading editor theme…</p>;
+    const appearance = useMemo(
+        () => ({
+            colorScheme,
+            editorTheme: site,
+            editorStatus: (
+                <>
+                    {status && <output>{status}</output>}
+                    <nav aria-label="Project links">
+                        <a href="https://github.com/SignalSafeSoftware/tree-spec-editor">
+                            Repository
+                        </a>
+                        <a href="https://github.com/SignalSafeSoftware/tree-spec-editor/blob/main/README.md">
+                            Documentation
+                        </a>
+                        <a href="https://www.npmjs.com/package/@signalsafe/tree-spec-editor">
+                            npm
+                        </a>
+                    </nav>
+                </>
+            ),
+        }),
+        [colorScheme, site, status],
+    );
+    if (!ready) return <output className="d-block">Loading editor theme…</output>;
     return (
-        <LearningAppearanceContext.Provider
-            value={{
-                colorScheme,
-                editorTheme: site,
-                editorStatus: (
-                    <>
-                        {status && <output>{status}</output>}
-                        <nav aria-label="Project links">
-                            <a href="https://github.com/SignalSafeSoftware/tree-spec-editor">
-                                Repository
-                            </a>
-                            <a href="https://github.com/SignalSafeSoftware/tree-spec-editor/blob/main/README.md">
-                                Documentation
-                            </a>
-                            <a href="https://www.npmjs.com/package/@signalsafe/tree-spec-editor">
-                                npm
-                            </a>
-                        </nav>
-                    </>
-                ),
-            }}
-        >
+        <LearningAppearanceContext.Provider value={appearance}>
             {error && <p role="alert">{error}</p>}
             <main>
                 <ScenarioGraphDraftEditor
