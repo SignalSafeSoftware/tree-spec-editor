@@ -1,0 +1,15 @@
+{
+    "reports": [
+        "coverage/lcov.info",
+        "coverage/config.lcov",
+        "coverage/sonar-policy.xml"
+    ],
+    "nonExecutable": {
+        "src/index.ts": "Static named/type re-export barrel, with no executable implementation or expressions. Native V8 reports LF=0; imported module behavior and the installed public root are covered by owning tests.",
+        "src/lib/toolbar/defaultToolbarTypes.ts": "Type/interface declarations and one static upstream AUTOSAVE_STATUS re-export; no owned executable implementation. Native V8 reports LF=0.",
+        "showcase/public/jsoneditor/jsoneditor.min.js": "Vendored upstream JSONEditor9.10.0 minifieddistribution; not authoredpackagecode. check-build.mjs verifiesbyteidentityagainstthefrozeninstalledvendor. SHA256 66f6d2e34cce842cf44c60e19ba131f34b45bf516c92bd1c67ba9cc9f8d598f0"
+    },
+    "testHarnesses": {
+        "showcase/playwright.config.ts": "Genuine Playwrightbrowser-testconfiguration: testmatch/timeout/previewserver and runneroptions; no product or build-helper behavior. Classified under Sonar testownership."
+    }
+}

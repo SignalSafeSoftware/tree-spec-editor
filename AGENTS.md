@@ -11,7 +11,7 @@
 
 ## Quality gates
 
-Run `yarn typecheck`, `yarn test:coverage`, `yarn build` and `yarn smoke:package`. `smoke:package` installs the published dependency versions, so it passes only after dependents are published.
+Run `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`, `npm run smoke:package` and `npm run audit:dependencies`. On Node 24, also run `npm run showcase:build` and `npm run showcase:test`. The coverage command includes native configuration contracts and per-file runtime/tooling/gallery checks. The existing Node 22 `LIBRARY_TESTS_ONLY=1` cohort verifies library/tooling; Node 24 owns the complete gallery cohort. `smoke:package` installs the published dependency versions, so it passes only after dependents are published.
 
 ## Releases
 
@@ -30,8 +30,13 @@ gate pass.
 Use fresh evidence for the final revision and inspect code issues, security
 hotspots and the separate dependency-risk inventory, including new advisories
 against unchanged dependencies. Cover owned languages/manifests and
-direct/transitive production/development dependencies. Fix new in-scope findings
-or record a justified, properly reviewed disposition; explicitly report remaining
+direct/transitive production/development dependencies. Reconcile repository and
+provider inventories. Require zero unresolved actionable findings/risks and 100%
+overall/new coverage for eligible owned authored executable code, including
+scripts/examples and nested languages. Enforce raw uncovered counts and complete
+inventories in CI; a runtime-only report or rounded badge is insufficient. Fix
+all in-scope findings or record an evidence-backed, properly reviewed false-positive
+or safe disposition; Accepted genuine risk remains incomplete. Explicitly report remaining
 risks and unavailable verification. Preserve stronger existing gates and run the
 owning package's required checks. A skill instruction or passing gate does not
 establish that the actual findings were reviewed.
