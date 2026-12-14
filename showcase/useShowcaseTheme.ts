@@ -60,13 +60,13 @@ export function useShowcaseTheme() {
     useEffect(() => () => current.current?.remove(), []);
     useEffect(() => {
         const root = document.documentElement;
-        const previous = root.getAttribute('data-bs-theme');
+        const previous = root.dataset.bsTheme;
         const previousScheme = root.style.colorScheme;
         root.dataset.bsTheme = mode;
         root.style.colorScheme = colorScheme;
         return () => {
-            if (previous === null) root.removeAttribute('data-bs-theme');
-            else root.setAttribute('data-bs-theme', previous);
+            if (previous === undefined) delete root.dataset.bsTheme;
+            else root.dataset.bsTheme = previous;
             root.style.colorScheme = previousScheme;
         };
     }, [mode, colorScheme]);

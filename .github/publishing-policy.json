@@ -1,0 +1,44 @@
+{
+    "schemaVersion": 1,
+    "repository": "SignalSafeSoftware/tree-spec-editor",
+    "publishers": [
+        {
+            "registry": "npm",
+            "package": "@signalsafe/tree-spec-editor",
+            "owner": "SignalSafeSoftware",
+            "repository": "tree-spec-editor",
+            "workflow": "ci.yml",
+            "environment": null,
+            "permissions": [
+                "createPackage",
+                "createStagedPackage"
+            ]
+        }
+    ],
+    "workflowPolicy": {
+        "sourceGateJob": "publishing-policy",
+        "inventoryGateJob": "publishing-inventory",
+        "workflows": [
+            "ci.yml"
+        ],
+        "publishers": [
+            {
+                "registry": "npm",
+                "package": "@signalsafe/tree-spec-editor",
+                "manifest": "package.json",
+                "workflow": "ci.yml",
+                "job": "publish"
+            }
+        ],
+        "completionJobs": {
+            "ci.yml": [
+                "checks"
+            ]
+        },
+        "nonPublishingOidcJobs": {
+            "pages.yml": [
+                "deploy"
+            ]
+        }
+    }
+}
