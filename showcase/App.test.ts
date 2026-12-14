@@ -18,7 +18,7 @@ describe('published composition demonstration', () => {
     it('shows theme readiness, errors and the current draft save result', async () => {
         let renderer: ReturnType<typeof TestRenderer.create>;
         act(() => { renderer = TestRenderer.create(createElement(App)); });
-        expect(renderer!.root.findByProps({ role: 'status' }).children).toEqual(['Loading editor theme…']);
+        expect(renderer!.root.findByType('output').children).toEqual(['Loading editor theme…']);
         state.ready = true;
         state.error = 'theme failure';
         act(() => { renderer!.update(createElement(App)); });
