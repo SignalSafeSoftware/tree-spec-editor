@@ -1,0 +1,2 @@
+# Immutable normal development archives for this private gallery only.
+!vendor/npm/**/*.tgz
