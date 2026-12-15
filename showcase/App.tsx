@@ -5,7 +5,7 @@ import type { TreeSpecWire } from '@signalsafe/tree-spec';
 import { useShowcaseTheme } from './useShowcaseTheme';
 import '@signalsafe/content-editor-react/styles.css';
 import '@signalsafe/tree-spec-editor-theme-bootstrap/styles.css';
-import 'reactflow/dist/style.css';
+import '@xyflow/react/style.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import './showcase.css';
 

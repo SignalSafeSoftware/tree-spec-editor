@@ -6,3 +6,6 @@ coverage/
 test-results/
 playwright-report/
 __pycache__/
+
+# Qualified immutable development inputs; runtime declarations remain registry-portable.
+!vendor/npm/**/*.tgz

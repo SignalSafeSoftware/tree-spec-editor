@@ -19,7 +19,7 @@ test('owned test configuration covers package and tooling while retaining the No
     assert.deepEqual(createTestConfig(false).test.include, ['tests/**/*.test.{ts,mjs}', 'showcase/*.test.ts']);
     assert.deepEqual(createTestConfig(true).test.include, ['tests/**/*.test.{ts,mjs}']);
     const [style, root, subpath] = config.resolve.alias;
-    assert.equal(style.find, 'reactflow/dist/style.css');
+    assert.equal(style.find, '@xyflow/react/style.css');
     assert.equal(style.replacement, resolve(import.meta.dirname, 'support/empty-module.ts'));
     assert.equal(root.find, '@signalsafe/tree-spec-editor');
     assert.equal(root.replacement, resolve(import.meta.dirname, '../src/index.ts'));

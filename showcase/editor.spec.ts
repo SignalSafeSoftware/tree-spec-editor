@@ -1,4 +1,37 @@
 import { expect, test } from '@playwright/test';
+
+test('maintained canvas dragging and choice selection reach the host panels', async ({ page }) => {
+    const diagnostics: string[] = [];
+    page.on('pageerror', (error) => diagnostics.push(error.message));
+    page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning') {
+            diagnostics.push(message.text());
+        }
+    });
+    await page.goto('/');
+    const node = page.locator('.react-flow__node[data-id="request"]');
+    await expect(node).toBeVisible();
+    await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+    const before = await node.evaluate((element) => element.style.transform);
+    const grip = await node.getByTitle('Drag node', { exact: true }).boundingBox();
+    if (!grip) throw new Error('The editable canvas must expose its visible drag grip');
+    const x = grip.x + grip.width / 2;
+    const y = grip.y + grip.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 80, y + 40, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(() => node.evaluate((element) => element.style.transform)).not.toBe(before);
+    await node
+        .getByTitle('Reply to the message and ask for payment details', { exact: true })
+        .click();
+    await expect(page.locator('.graph-editor-status-label')).toHaveText('request:respond');
+    await expect(page.getByRole('textbox', { name: 'Choice key', exact: true })).toHaveValue(
+        'respond',
+    );
+    expect(diagnostics).toEqual([]);
+});
+
 test('gallery uses the current graph editor and keeps key renames linked', async ({ page }) => {
     await page.goto('/');
     await page.getByTitle('request', { exact: true }).click();

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "scope": "private gallery development dependencies; excluded from the published Tree Editor library",
+  "publication": false,
+  "artifacts": [
+    {
+      "package": "@signalsafe/learning-react",
+      "version": "0.6.0",
+      "sourceRepository": "https://github.com/SignalSafeSoftware/learning-react",
+      "sourceCommit": "f0ef1b15d77b9897df505cf6a042404f57ee463b",
+      "archive": "vendor/npm/learning-react/f0ef1b15d77b9897df505cf6a042404f57ee463b/signalsafe-learning-react-0.6.0.tgz",
+      "sha256": "812ca1270ecad20cbcf67171412075cf9f63c565c0e3c14bcf0289a7575f9a5a",
+      "qualification": "root independently qualified LOCAL library candidate; hosted PR/default still pending",
+      "qualifiedNativeTests": 2415,
+      "qualifiedGalleryCases": 105,
+      "strictPeerCompilerCohorts": "React18.3.1/19.3.1 xTypeScript5.9.3/7.0.2; all shipped135declarations; exactOptionalPropertyTypes:true; skipLibCheck:false"
+    },
+    {
+      "package": "@signalsafe/tree-spec-editor",
+      "version": "0.6.0",
+      "sourceRepository": "https://github.com/SignalSafeSoftware/tree-spec-editor",
+      "sourceCommit": "398d44cd889165115fca2d042175385ea9b813ec",
+      "archive": "vendor/npm/tree-spec-editor/398d44cd889165115fca2d042175385ea9b813ec/signalsafe-tree-spec-editor-0.6.0.tgz",
+      "sha256": "56acecb771ecaf6186333d28fb1b428ddd80b680656f492c0c0e540b8512c3a5",
+      "qualification": "root independently qualified LOCAL library candidate; this final gallery and hosted/default checks are pending",
+      "qualifiedNativeTests": 252,
+      "allShippedDeclarations": 35
+    },
+    {
+      "package": "@signalsafe/tree-spec-editor-react",
+      "version": "0.4.0",
+      "sourceRepository": "https://github.com/SignalSafeSoftware/tree-spec-editor-react",
+      "archivePayloadCommit": "85cf83afd7177842c93401d683b8f69713e4ebd3",
+      "archive": "../vendor/npm/85cf83afd7177842c93401d683b8f69713e4ebd3/signalsafe-tree-spec-editor-react-0.4.0.tgz",
+      "sha256": "78aee2d67c3cd5881fb257dffeb528897b49cbfa4fd331f7be3ea35b15962736",
+      "qualification": "default-qualified with independently verified identical normal archive",
+      "defaultRevision": "1e6577cbd89f51063e68d7970e75c4c13dbaca46",
+      "defaultWorkflowUrl": "https://github.com/SignalSafeSoftware/tree-spec-editor-react/actions/runs/49474157806",
+      "defaultAnalysisId": "66b4ab26-4f55-4606-83f1-0b9c668171e8",
+      "activeCodeIssues": 0,
+      "activeDependencyRisks": 0,
+      "unreviewedHotspots": 0,
+      "uncoveredLines": 0,
+      "uncoveredConditions": 0
+    }
+  ]
+}

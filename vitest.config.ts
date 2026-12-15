@@ -11,7 +11,7 @@ export function createTestConfig(libraryTestsOnly = Boolean(process.env.LIBRARY_
             dedupe: ["react", "react-dom"],
             alias: [
                 {
-                    find: "reactflow/dist/style.css",
+                    find: "@xyflow/react/style.css",
                     replacement: path.resolve(packageRoot, "tests/support/empty-module.ts"),
                 },
                 {

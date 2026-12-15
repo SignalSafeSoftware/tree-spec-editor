@@ -11,13 +11,15 @@ Release 0.5.4 supports the TreeSpec 0.4.7, editor-core 0.2.7 and React canvas 0.
 
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
+**Source candidate 0.6.0 (unpublished).** This breaking candidate adopts maintained React Flow 13 through `@xyflow/react` and Canvas 0.4.0. The previous `reactflow` peer and stylesheet must be replaced together. See [migration and local artifact verification](docs/REACT_FLOW_13_MIGRATION.md); the candidate versions are not claims of npm availability.
+
 React **UI-kit agnostic shell** for authoring TreeSpec graphs: canvas (from `@signalsafe/tree-spec-editor-react`), sidebar panels, modals, and toolbar helpers. Hosts style panels with Bootstrap, Material UI, or custom CSS via `graph-editor-*` class hooks.
 
 | | |
 |---|---|
 | **npm** | `@signalsafe/tree-spec-editor` |
 | **GitHub** | [SignalSafeSoftware/tree-spec-editor](https://github.com/SignalSafeSoftware/tree-spec-editor) |
-| **Peer deps** | `react`, `react-dom`, `reactflow` |
+| **Peer deps** | `react`, `react-dom`, `@xyflow/react` `^13.1.0` |
 
 ## What this package does
 
@@ -28,7 +30,7 @@ React **UI-kit agnostic shell** for authoring TreeSpec graphs: canvas (from `@si
 
 - Routing, REST/GraphQL clients, or authentication — your host app loads/saves drafts and enforces permissions.
 - Wire compile/publish without your adapter — use `useTreeSpecEditor` from `@signalsafe/tree-spec-editor-react` with a host adapter.
-- React Flow CSS by itself — the canvas lives in `-editor-react`; **consumers may need** `import 'reactflow/dist/style.css'` in the app entry (see `@signalsafe/tree-spec-editor-react` README). This package keeps `sideEffects: false` because it does not import CSS directly.
+- React Flow CSS by itself — the canvas lives in `-editor-react`; **consumers may need** `import '@xyflow/react/style.css'` in the app entry (see `@signalsafe/tree-spec-editor-react` README). This package keeps `sideEffects: false` because it does not import CSS directly.
 
 ## Package stack
 
@@ -42,7 +44,7 @@ React **UI-kit agnostic shell** for authoring TreeSpec graphs: canvas (from `@si
 ## Install
 
 ```bash
-npm install @signalsafe/tree-spec-editor @signalsafe/tree-spec-editor-react @signalsafe/tree-spec-editor-core @signalsafe/tree-spec react react-dom reactflow
+npm install @signalsafe/tree-spec-editor @signalsafe/tree-spec-editor-react @signalsafe/tree-spec-editor-core @signalsafe/tree-spec react react-dom @xyflow/react
 ```
 
 Import React Flow CSS as documented in `@signalsafe/tree-spec-editor-react`. **Bootstrap is not required** — the host styles panels via `graph-editor-*` class hooks (see below).
@@ -1259,7 +1261,7 @@ function addPromptNode(tree: EditorTree): EditorTree {
 ## Notes
 
 - Import from the package root only.
-- Install `react`, `react-dom`, and `reactflow` in the consuming app. Style panels with your UI library or CSS targeting `graph-editor-*` classes.
+- Install `react`, `react-dom`, and `@xyflow/react` in the consuming app. Style panels with your UI library or CSS targeting `graph-editor-*` classes.
 - If you need wire-format compile/decompile helpers, use `@signalsafe/tree-spec`.
 
 ## Repository

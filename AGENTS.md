@@ -11,7 +11,7 @@
 
 ## Quality gates
 
-Run `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`, `npm run smoke:package` and `npm run audit:dependencies`. On Node 24, also run `npm run showcase:build` and `npm run showcase:test`. The coverage command includes native configuration contracts and per-file runtime/tooling/gallery checks. The existing Node 22 `LIBRARY_TESTS_ONLY=1` cohort verifies library/tooling; Node 24 owns the complete gallery cohort. `smoke:package` installs the published dependency versions, so it passes only after dependents are published.
+Run `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`, `npm run smoke:package` and `npm run audit:dependencies`. On Node 24, also run `npm run showcase:build` and `npm run showcase:test`. The coverage command includes native configuration contracts and per-file runtime/tooling/gallery checks. The existing Node 22 `LIBRARY_TESTS_ONLY=1` cohort verifies library/tooling; Node 24 owns the complete gallery cohort. `smoke:package` installs the actual packed editor and its checked-in qualified Canvas archive through normal strict npm resolution. It checks every shipped declaration and real public canvas/panel/hook JSX with `exactOptionalPropertyTypes: true` and `skipLibCheck: false`; actual renderer/provider behavior stays covered by runtime/browser checks; the isolated React 18 CI cohort repeats this check. Runtime peer ranges remain registry-portable; unpublished candidate archives do not establish a registry release.
 
 ## Releases
 
