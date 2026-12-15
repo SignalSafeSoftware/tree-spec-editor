@@ -1,11 +1,12 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SelectedEdgePanel from '../../src/panels/SelectedEdgePanel';
 import { END_NODE_ID, type EditorTransition } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -29,40 +30,41 @@ function makeEdge(): EditorTransition {
 describe('SelectedEdgePanel', () => {
     it('renders nothing when no edge is selected', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
-                React.createElement(SelectedEdgePanel, { selectedEdge: null })
-            );
+            renderer = renderDom(React.createElement(SelectedEdgePanel, { selectedEdge: null }));
         });
-        expect(renderer!.toJSON()).toBeNull();
+        expect(renderer!.container.firstChild).toBeNull();
     });
 
     it('renders the default details line when an edge is selected', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
-                React.createElement(SelectedEdgePanel, { selectedEdge: makeEdge() })
+            renderer = renderDom(
+                React.createElement(SelectedEdgePanel, { selectedEdge: makeEdge() }),
             );
         });
-        const root = renderer!.root;
-        const titles = root.findAll(
+        const root = renderer!.container;
+        const titles = filterElements(
+            root,
             (n) =>
-                n.type === 'div' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-text--bold') &&
-                Array.isArray(n.children) &&
-                n.children.includes('Selected Edge')
+                n.tagName.toLowerCase() === 'div' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-text--bold') &&
+                directText(n).includes('Selected Edge'),
         );
         expect(titles).toHaveLength(1);
 
-        const detailContainers = root.findAll(
+        const detailContainers = filterElements(
+            root,
             (n) =>
-                n.type === 'div' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-muted') &&
-                n.props.className.includes('graph-editor-text--sm')
+                n.tagName.toLowerCase() === 'div' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-muted') &&
+                n.getAttribute('class').includes('graph-editor-text--sm'),
         );
         expect(detailContainers).toHaveLength(1);
-        expect(detailContainers[0].findAll((n) => n.type === 'button')).toHaveLength(0);
-        const detailJson = JSON.stringify(renderer!.toJSON());
+        expect(
+            filterElements(detailContainers[0], (n) => n.tagName.toLowerCase() === 'button'),
+        ).toHaveLength(0);
+        const detailJson = renderer!.container.textContent;
         expect(detailJson).toContain('start');
         expect(detailJson).toContain('escalate');
         expect(detailJson).toContain(END_NODE_ID);
@@ -71,53 +73,53 @@ describe('SelectedEdgePanel', () => {
     it('calls onNodeSelect when a node id link is clicked', async () => {
         const onNodeSelect = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(SelectedEdgePanel, {
                     selectedEdge: makeEdge(),
                     onNodeSelect,
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const fromLink = root.findAll(
-            (n) =>
-                n.type === 'button' &&
-                Array.isArray(n.children) &&
-                n.children.includes('start')
+        const root = renderer!.container;
+        const fromLink = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'button' && directText(n).includes('start'),
         );
         expect(fromLink).toHaveLength(1);
 
         await act(async () => {
-            fromLink[0].props.onClick();
+            fireEvent.click(fromLink[0]);
         });
         expect(onNodeSelect).toHaveBeenCalledWith('start');
     });
 
     it('uses a custom title and renderDetails when provided', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(SelectedEdgePanel, {
                     selectedEdge: makeEdge(),
                     title: 'Edge Details',
                     renderDetails: (edge: EditorTransition) =>
                         React.createElement('span', { 'data-testid': 'custom-details' }, edge.id),
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const titles = root.findAll(
+        const root = renderer!.container;
+        const titles = filterElements(
+            root,
             (n) =>
-                n.type === 'div' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-text--bold') &&
-                Array.isArray(n.children) &&
-                n.children.includes('Edge Details')
+                n.tagName.toLowerCase() === 'div' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-text--bold') &&
+                directText(n).includes('Edge Details'),
         );
         expect(titles).toHaveLength(1);
-        const customDetail = root.findByProps({ 'data-testid': 'custom-details' });
+        const customDetail = getByAttributes(root, { 'data-testid': 'custom-details' });
         expect(customDetail).toBeTruthy();
-        expect(JSON.stringify(customDetail.children)).toContain('t1');
+        expect(JSON.stringify(directText(customDetail))).toContain('t1');
     });
 });
+
+import { getByAttributes, filterElements, directText } from '../domQueries';

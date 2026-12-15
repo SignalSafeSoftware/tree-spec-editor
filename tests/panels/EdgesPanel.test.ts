@@ -1,11 +1,12 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EdgesPanel from '../../src/panels/EdgesPanel';
 import { END_NODE_ID, type EditorNode, type EditorTree } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -29,7 +30,9 @@ function makeTree(withChoices = false): EditorTree {
                           {
                               id: 'verify',
                               label: 'Verify sender',
-                              render_hints: { editor: { strokeColor: '#112233', edgeType: 'step' } },
+                              render_hints: {
+                                  editor: { strokeColor: '#112233', edgeType: 'step' },
+                              },
                           },
                       ]
                     : [],
@@ -47,7 +50,7 @@ function makeNode(): EditorNode {
 describe('EdgesPanel', () => {
     it('shows empty state when no node is selected', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree: makeTree(),
                     selectedNode: null,
@@ -57,12 +60,12 @@ describe('EdgesPanel', () => {
             );
         });
 
-        const root = renderer!.root;
-        const empty = root.findAll(
+        const root = renderer!.container;
+        const empty = filterElements(
+            root,
             (n) =>
-                n.type === 'em' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Select a node or edge to edit appearance.'),
+                n.tagName.toLowerCase() === 'em' &&
+                directText(n).includes('Select a node or edge to edit appearance.'),
         );
         expect(empty).toHaveLength(1);
     });
@@ -73,7 +76,7 @@ describe('EdgesPanel', () => {
         );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree: makeTree(),
                     selectedNode: makeNode(),
@@ -84,7 +87,9 @@ describe('EdgesPanel', () => {
         });
 
         expect(renderAppearanceFields).toHaveBeenCalledTimes(1);
-        expect(renderer!.root.findByProps({ 'data-testid': 'appearance-fields' })).toBeTruthy();
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'appearance-fields' }),
+        ).toBeTruthy();
     });
 
     it('renders choice appearance without node fields when a choice is focused', async () => {
@@ -95,7 +100,7 @@ describe('EdgesPanel', () => {
         const tree = makeTree(true);
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree,
                     selectedNode: tree.nodes.start!,
@@ -108,9 +113,13 @@ describe('EdgesPanel', () => {
         });
 
         expect(renderAppearanceFields).not.toHaveBeenCalled();
-        expect(renderer!.root.findAllByProps({ 'data-testid': 'appearance-fields' })).toHaveLength(0);
-        expect(renderer!.root.findByProps({ id: 'choice-edge-show-label-verify' })).toBeTruthy();
-        const text = JSON.stringify(renderer!.toJSON());
+        expect(
+            getAllByAttributes(renderer!.container, { 'data-testid': 'appearance-fields' }),
+        ).toHaveLength(0);
+        expect(
+            getByAttributes(renderer!.container, { id: 'choice-edge-show-label-verify' }),
+        ).toBeTruthy();
+        const text = renderer!.container.textContent;
         expect(text).toContain('Edge appearance');
         expect(text).not.toContain('Choice appearance');
     });
@@ -128,7 +137,7 @@ describe('EdgesPanel', () => {
         ];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree,
                     selectedNode: tree.nodes.start!,
@@ -140,7 +149,7 @@ describe('EdgesPanel', () => {
             );
         });
 
-        const text = JSON.stringify(renderer!.toJSON());
+        const text = renderer!.container.textContent;
         expect(text).toContain('verify');
         expect(text).toContain(END_NODE_ID);
         expect(text).toContain('Edge appearance');
@@ -151,7 +160,7 @@ describe('EdgesPanel', () => {
         const tree = makeTree(true);
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree,
                     selectedNode: tree.nodes.start!,
@@ -163,15 +172,17 @@ describe('EdgesPanel', () => {
             );
         });
 
-        const root = renderer!.root;
-        expect(root.findByProps({ id: 'choice-edge-show-label-verify' }).props.checked).toBe(true);
+        const root = renderer!.container;
+        expect(controlChecked(getByAttributes(root, { id: 'choice-edge-show-label-verify' }))).toBe(
+            true,
+        );
 
         await act(async () => {
-            root.findByProps({ id: 'choice-edge-show-label-verify' }).props.onChange({
-                target: { checked: false },
-            });
+            fireEvent.click(getByAttributes(root, { id: 'choice-edge-show-label-verify' }));
         });
-        expect(onUpdateChoiceEdgeHints).toHaveBeenCalledWith('start', 'verify', { showLabel: false });
+        expect(onUpdateChoiceEdgeHints).toHaveBeenCalledWith('start', 'verify', {
+            showLabel: false,
+        });
     });
 
     it('renders edge appearance when an edge is selected without a selected node', async () => {
@@ -187,7 +198,7 @@ describe('EdgesPanel', () => {
         ];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(EdgesPanel, {
                     tree,
                     selectedNode: null,
@@ -195,14 +206,26 @@ describe('EdgesPanel', () => {
                     onUpdateSelectedNode: vi.fn(),
                     onUpdateChoiceEdgeHints,
                     renderAppearanceFields: vi.fn(() =>
-                        React.createElement('div', { 'data-testid': 'appearance-fields' }, 'fields'),
+                        React.createElement(
+                            'div',
+                            { 'data-testid': 'appearance-fields' },
+                            'fields',
+                        ),
                     ),
                 }),
             );
         });
 
-        const root = renderer!.root;
-        expect(root.findByProps({ id: 'choice-edge-show-label-verify' })).toBeTruthy();
-        expect(root.findAllByProps({ 'data-testid': 'appearance-fields' })).toHaveLength(0);
+        const root = renderer!.container;
+        expect(getByAttributes(root, { id: 'choice-edge-show-label-verify' })).toBeTruthy();
+        expect(getAllByAttributes(root, { 'data-testid': 'appearance-fields' })).toHaveLength(0);
     });
 });
+
+import {
+    getByAttributes,
+    getAllByAttributes,
+    filterElements,
+    directText,
+    controlChecked,
+} from '../domQueries';

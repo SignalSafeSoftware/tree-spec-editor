@@ -95,6 +95,9 @@ If your host already uses Bootstrap, add **host-owned** CSS that maps hooks to B
 
 ## Development
 
+React DOM tests use the supported Testing Library APIs and real DOM events; the deprecated React test renderer is no longer installed. The owning lock qualifies React 19, and CI independently installs and tests the supported React 18 cohort without replacing the owning coverage reports. Node 22 library/tooling and Node 24 complete gallery checks remain required. Use Node 22.22.2 or Node 24.15.0 and newer for the current DOM test tooling; the published package's runtime contract is unchanged.
+
+
 Requires Node.js **>=22.12.0** (`engines.node`). CI runs checks, tests, and smoke on Node **22** and **24**; publish uses Node **24**. Node 20 is no longer supported (GitHub Actions Node 20 deprecation).
 
 `yarn build` uses `tsconfig.build.json` and resolves `@signalsafe/*` from `node_modules`. Ecosystem sibling `paths` in `tsconfig.json` apply to local typecheck/tests only.

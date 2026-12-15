@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import InspectorPanel from '../../src/panels/InspectorPanel';
 import { END_NODE_ID, type EditorNode, type EditorTree } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function createTree(): EditorTree {
     return {
@@ -28,8 +29,19 @@ function createTree(): EditorTree {
             },
         },
         transitions: [
-            { id: 't-investigate', fromNodeId: 'start', fromChoiceId: 'investigate', toNodeId: 'follow_up' },
-            { id: 't-escalate', fromNodeId: 'start', fromChoiceId: 'escalate', toNodeId: END_NODE_ID, outcome: 'safe' },
+            {
+                id: 't-investigate',
+                fromNodeId: 'start',
+                fromChoiceId: 'investigate',
+                toNodeId: 'follow_up',
+            },
+            {
+                id: 't-escalate',
+                fromNodeId: 'start',
+                fromChoiceId: 'escalate',
+                toNodeId: END_NODE_ID,
+                outcome: 'safe',
+            },
         ],
     };
 }
@@ -42,7 +54,7 @@ function mockPointerEvent() {
     return { preventDefault: vi.fn(), stopPropagation: vi.fn() };
 }
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -53,25 +65,27 @@ afterEach(() => {
     renderer = null;
 });
 
-function findFormSelects(root: TestRenderer.ReactTestInstance) {
-    return root.findAll(
-        (node) => node.type === 'select' && typeof node.props.value === 'string'
+function findFormSelects(root: HTMLElement) {
+    return filterElements(
+        root,
+        (node) => node.tagName.toLowerCase() === 'select' && typeof controlValue(node) === 'string',
     );
 }
 
-function findChoiceContainers(root: TestRenderer.ReactTestInstance) {
-    return root.findAll(
+function findChoiceContainers(root: HTMLElement) {
+    return filterElements(
+        root,
         (node) =>
-            node.type === 'div' &&
-            typeof node.props.id === 'string' &&
-            node.props.id.startsWith('choice-editor-')
+            node.tagName.toLowerCase() === 'div' &&
+            typeof node.getAttribute('id') === 'string' &&
+            node.getAttribute('id').startsWith('choice-editor-'),
     );
 }
 
 describe('InspectorPanel', () => {
     it('renders the empty state when no node is selected', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree: createTree(),
                     selectedNode: null,
@@ -80,15 +94,15 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const emptyNodes = renderer!.root.findAll(
+        const emptyNodes = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'em' &&
-                Array.isArray(node.children) &&
-                node.children.includes('Select a node to edit it.')
+                node.tagName.toLowerCase() === 'em' &&
+                directText(node).includes('Select a node to edit it.'),
         );
         expect(emptyNodes).toHaveLength(1);
     });
@@ -97,7 +111,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -106,14 +120,14 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const textareas = root.findAll((n) => n.type === 'textarea');
+        const root = renderer!.container;
+        const textareas = filterElements(root, (n) => n.tagName.toLowerCase() === 'textarea');
         expect(textareas).toHaveLength(1);
-        expect(textareas[0].props.value).toBe('Review the suspicious message');
+        expect(controlValue(textareas[0])).toBe('Review the suspicious message');
 
         expect(findChoiceContainers(root)).toHaveLength(2);
     });
@@ -122,7 +136,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -131,13 +145,16 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const selects = findFormSelects(renderer!.root);
+        const selects = findFormSelects(renderer!.container);
         const outcomeSelects = selects.filter(
-            (s) => s.props.value === 'safe' || s.props.value === 'at_risk' || s.props.value === 'compromised'
+            (s) =>
+                controlValue(s) === 'safe' ||
+                controlValue(s) === 'at_risk' ||
+                controlValue(s) === 'compromised',
         );
         expect(outcomeSelects).toHaveLength(1);
     });
@@ -146,7 +163,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -155,13 +172,13 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const allOptions = root.findAll((n) => n.type === 'option');
-        const optionValues = allOptions.map((o) => String(o.props.value));
+        const root = renderer!.container;
+        const allOptions = filterElements(root, (n) => n.tagName.toLowerCase() === 'option');
+        const optionValues = allOptions.map((o) => String(controlValue(o)));
         expect(optionValues).toContain('safe');
         expect(optionValues).toContain('at_risk');
         expect(optionValues).toContain('compromised');
@@ -171,7 +188,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -184,12 +201,15 @@ describe('InspectorPanel', () => {
                         { value: 'pass', label: 'Pass' },
                         { value: 'fail', label: 'Fail' },
                     ],
-                })
+                }),
             );
         });
 
-        const allOptions = renderer!.root.findAll((n) => n.type === 'option');
-        const optionValues = allOptions.map((o) => String(o.props.value));
+        const allOptions = filterElements(
+            renderer!.container,
+            (n) => n.tagName.toLowerCase() === 'option',
+        );
+        const optionValues = allOptions.map((o) => String(controlValue(o)));
         expect(optionValues).toContain('pass');
         expect(optionValues).toContain('fail');
         expect(optionValues).not.toContain('safe');
@@ -200,7 +220,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -210,12 +230,15 @@ describe('InspectorPanel', () => {
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
                     hideOutcomeField: true,
-                })
+                }),
             );
         });
 
-        const allOptions = renderer!.root.findAll((n) => n.type === 'option');
-        const optionValues = allOptions.map((o) => String(o.props.value));
+        const allOptions = filterElements(
+            renderer!.container,
+            (n) => n.tagName.toLowerCase() === 'option',
+        );
+        const optionValues = allOptions.map((o) => String(controlValue(o)));
         expect(optionValues).not.toContain('safe');
         expect(optionValues).not.toContain('at_risk');
         expect(optionValues).not.toContain('compromised');
@@ -226,7 +249,7 @@ describe('InspectorPanel', () => {
         const onAddChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -235,16 +258,19 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const addButtons = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props['aria-label'] === 'Add choice'
+        const addButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Add choice',
         );
         expect(addButtons).toHaveLength(1);
         await act(async () => {
-            addButtons[0].props.onClick();
+            fireEvent.click(addButtons[0]);
         });
         expect(onAddChoice).toHaveBeenCalledTimes(1);
     });
@@ -254,7 +280,7 @@ describe('InspectorPanel', () => {
         const onDeleteChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -263,16 +289,19 @@ describe('InspectorPanel', () => {
                     onDeleteChoice,
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const deleteButtons = renderer!.root.findAll(
-            (node) => node.props.role === 'button' && node.props['aria-label'] === 'Delete choice'
+        const deleteButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.getAttribute('role') === 'button' &&
+                node.getAttribute('aria-label') === 'Delete choice',
         );
         expect(deleteButtons).toHaveLength(2);
         await act(async () => {
-            deleteButtons[0].props.onClick(mockPointerEvent());
+            fireEvent.click(deleteButtons[0], mockPointerEvent());
         });
         expect(onDeleteChoice).toHaveBeenCalledWith('investigate');
     });
@@ -282,7 +311,7 @@ describe('InspectorPanel', () => {
         const onMoveChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -292,24 +321,36 @@ describe('InspectorPanel', () => {
                     onMoveChoice,
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const moveUpButtons = renderer!.root.findAll(
-            (node) => node.props.role === 'button' && node.props['aria-label'] === 'Move choice up',
+        const moveUpButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.getAttribute('role') === 'button' &&
+                node.getAttribute('aria-label') === 'Move choice up',
         );
-        const moveDownButtons = renderer!.root.findAll(
-            (node) => node.props.role === 'button' && node.props['aria-label'] === 'Move choice down',
+        const moveDownButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.getAttribute('role') === 'button' &&
+                node.getAttribute('aria-label') === 'Move choice down',
         );
         expect(moveUpButtons).toHaveLength(2);
         expect(moveDownButtons).toHaveLength(2);
-        expect(moveUpButtons[0].props['aria-disabled'] ?? moveUpButtons[0].props.ariaDisabled).toBe(true);
-        expect(moveDownButtons[1].props['aria-disabled'] ?? moveDownButtons[1].props.ariaDisabled).toBe(true);
+        expect(
+            moveUpButtons[0].getAttribute('aria-disabled') ??
+                moveUpButtons[0].getAttribute('aria-disabled'),
+        ).toBe('true');
+        expect(
+            moveDownButtons[1].getAttribute('aria-disabled') ??
+                moveDownButtons[1].getAttribute('aria-disabled'),
+        ).toBe('true');
 
         await act(async () => {
-            moveDownButtons[0].props.onClick(mockPointerEvent());
-            moveUpButtons[1].props.onClick(mockPointerEvent());
+            fireEvent.click(moveDownButtons[0], mockPointerEvent());
+            fireEvent.click(moveUpButtons[1], mockPointerEvent());
         });
         expect(onMoveChoice).toHaveBeenNthCalledWith(1, 'investigate', 'down');
         expect(onMoveChoice).toHaveBeenNthCalledWith(2, 'escalate', 'up');
@@ -320,7 +361,7 @@ describe('InspectorPanel', () => {
         const onSetChoiceOutcome = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -329,17 +370,20 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome,
-                })
+                }),
             );
         });
 
-        const selects = findFormSelects(renderer!.root);
+        const selects = findFormSelects(renderer!.container);
         const outcomeSelect = selects.find(
-            (s) => s.props.value === 'safe' || s.props.value === 'at_risk' || s.props.value === 'compromised'
+            (s) =>
+                controlValue(s) === 'safe' ||
+                controlValue(s) === 'at_risk' ||
+                controlValue(s) === 'compromised',
         );
         expect(outcomeSelect).toBeTruthy();
         await act(async () => {
-            outcomeSelect!.props.onChange({ target: { value: 'compromised' } });
+            fireEvent.change(outcomeSelect!, { target: { value: 'compromised' } });
         });
         expect(onSetChoiceOutcome).toHaveBeenCalledWith('escalate', 'compromised');
     });
@@ -347,43 +391,114 @@ describe('InspectorPanel', () => {
     it('passes node context to a custom answer options editor', async () => {
         const tree = createTree();
         const selectedNode = startNode(tree);
-        selectedNode.response = {type: 'multiple', options: [{id: 'a', label: 'A'}]};
-        const renderAnswerOptions = vi.fn(() => React.createElement('div', {'data-testid': 'answer-options'}, 'Custom options'));
-        await act(async () => { renderer = TestRenderer.create(React.createElement(InspectorPanel, {
-            tree, selectedNode, onUpdateSelectedNode: vi.fn(), onAddChoice: vi.fn(), onDeleteChoice: vi.fn(), onSetChoiceTarget: vi.fn(), onSetChoiceOutcome: vi.fn(), renderAnswerOptions, renderChoiceMatch: () => React.createElement('div', {'data-testid': 'matched-options'}, 'Matched Options'), renderTypeField: () => React.createElement('input', {value: 'prompt', readOnly: true}),
-        })); });
+        selectedNode.response = { type: 'multiple', options: [{ id: 'a', label: 'A' }] };
+        const renderAnswerOptions = vi.fn(() =>
+            React.createElement('div', { 'data-testid': 'answer-options' }, 'Custom options'),
+        );
+        await act(async () => {
+            renderer = renderDom(
+                React.createElement(InspectorPanel, {
+                    tree,
+                    selectedNode,
+                    onUpdateSelectedNode: vi.fn(),
+                    onAddChoice: vi.fn(),
+                    onDeleteChoice: vi.fn(),
+                    onSetChoiceTarget: vi.fn(),
+                    onSetChoiceOutcome: vi.fn(),
+                    renderAnswerOptions,
+                    renderChoiceMatch: () =>
+                        React.createElement(
+                            'div',
+                            { 'data-testid': 'matched-options' },
+                            'Matched Options',
+                        ),
+                    renderTypeField: () =>
+                        React.createElement('input', { value: 'prompt', readOnly: true }),
+                }),
+            );
+        });
         expect(renderAnswerOptions).toHaveBeenCalledOnce();
-        expect(renderer!.root.findByProps({'data-testid': 'answer-options'})).toBeTruthy();
-        expect(renderer!.root.findAllByProps({'data-testid': 'matched-options'})).toHaveLength(2);
-        expect(renderer!.root.findAllByType('legend').some(item => item.children.includes('Answer options'))).toBe(false);
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'answer-options' }),
+        ).toBeTruthy();
+        expect(
+            getAllByAttributes(renderer!.container, { 'data-testid': 'matched-options' }),
+        ).toHaveLength(2);
+        expect(
+            getAllByTag(renderer!.container, 'legend').some((item) =>
+                directText(item).includes('Answer options'),
+            ),
+        ).toBe(false);
     });
 
-    it.each([null, 'investigate', 'missing'])('inspects only the selected node or choice %s', async (focusChoiceId) => {
-        const tree=createTree();
-        await act(async()=>{renderer=TestRenderer.create(React.createElement(InspectorPanel,{
-            tree,selectedNode:startNode(tree),selectionInspector:true,focusChoiceId,onUpdateSelectedNode:vi.fn(),onAddChoice:vi.fn(),onDeleteChoice:vi.fn(),onSetChoiceTarget:vi.fn(),onSetChoiceOutcome:vi.fn(),
-        }));});
-        const choiceSelected=focusChoiceId==='investigate';
-        expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Required'))).toBe(!choiceSelected);
-        expect(renderer!.root.findAllByType('span').some(item=>item.children.includes('Choice properties'))).toBe(choiceSelected);
-        expect(renderer!.root.findAllByProps({'aria-label':'Add choice'})).toHaveLength(0);
-        expect(renderer!.root.findAllByProps({'aria-label':'Delete choice'})).toHaveLength(0);
-    });
+    it.each([null, 'investigate', 'missing'])(
+        'inspects only the selected node or choice %s',
+        async (focusChoiceId) => {
+            const tree = createTree();
+            await act(async () => {
+                renderer = renderDom(
+                    React.createElement(InspectorPanel, {
+                        tree,
+                        selectedNode: startNode(tree),
+                        selectionInspector: true,
+                        focusChoiceId,
+                        onUpdateSelectedNode: vi.fn(),
+                        onAddChoice: vi.fn(),
+                        onDeleteChoice: vi.fn(),
+                        onSetChoiceTarget: vi.fn(),
+                        onSetChoiceOutcome: vi.fn(),
+                    }),
+                );
+            });
+            const choiceSelected = focusChoiceId === 'investigate';
+            expect(
+                getAllByTag(renderer!.container, 'span').some((item) =>
+                    directText(item).includes('Required'),
+                ),
+            ).toBe(!choiceSelected);
+            expect(
+                getAllByTag(renderer!.container, 'span').some((item) =>
+                    directText(item).includes('Choice properties'),
+                ),
+            ).toBe(choiceSelected);
+            expect(
+                getAllByAttributes(renderer!.container, { 'aria-label': 'Add choice' }),
+            ).toHaveLength(0);
+            expect(
+                getAllByAttributes(renderer!.container, { 'aria-label': 'Delete choice' }),
+            ).toHaveLength(0);
+        },
+    );
 
-    it('omits response controls when the host supplies a display-only node', async()=>{
-        const tree=createTree();
-        await act(async()=>{renderer=TestRenderer.create(React.createElement(InspectorPanel,{tree,selectedNode:startNode(tree),hideResponseFields:true,onUpdateSelectedNode:vi.fn(),onAddChoice:vi.fn(),onDeleteChoice:vi.fn(),onSetChoiceTarget:vi.fn(),onSetChoiceOutcome:vi.fn()}));});
-        expect(renderer!.root.findAllByProps({'aria-label':'Response type'})).toHaveLength(0);
+    it('omits response controls when the host supplies a display-only node', async () => {
+        const tree = createTree();
+        await act(async () => {
+            renderer = renderDom(
+                React.createElement(InspectorPanel, {
+                    tree,
+                    selectedNode: startNode(tree),
+                    hideResponseFields: true,
+                    onUpdateSelectedNode: vi.fn(),
+                    onAddChoice: vi.fn(),
+                    onDeleteChoice: vi.fn(),
+                    onSetChoiceTarget: vi.fn(),
+                    onSetChoiceOutcome: vi.fn(),
+                }),
+            );
+        });
+        expect(
+            getAllByAttributes(renderer!.container, { 'aria-label': 'Response type' }),
+        ).toHaveLength(0);
     });
 
     it('renders renderExtraNodeFields output below the prompt', async () => {
         const tree = createTree();
         const renderExtraNodeFields = vi.fn(() =>
-            React.createElement('div', { 'data-testid': 'node-extra' }, 'extra-node')
+            React.createElement('div', { 'data-testid': 'node-extra' }, 'extra-node'),
         );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -393,7 +508,7 @@ describe('InspectorPanel', () => {
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
                     renderExtraNodeFields,
-                })
+                }),
             );
         });
 
@@ -404,17 +519,17 @@ describe('InspectorPanel', () => {
         };
         expect(ctxArg.node.id).toBe('start');
         expect(ctxArg.isPublished).toBe(false);
-        expect(renderer!.root.findByProps({ 'data-testid': 'node-extra' })).toBeTruthy();
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'node-extra' })).toBeTruthy();
     });
 
     it('renders renderExtraChoiceFields once per choice', async () => {
         const tree = createTree();
         const renderExtraChoiceFields = vi.fn(({ choice }: { choice: { id: string } }) =>
-            React.createElement('div', { 'data-testid': `choice-extra-${choice.id}` }, choice.id)
+            React.createElement('div', { 'data-testid': `choice-extra-${choice.id}` }, choice.id),
         );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -424,20 +539,24 @@ describe('InspectorPanel', () => {
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
                     renderExtraChoiceFields,
-                })
+                }),
             );
         });
 
         expect(renderExtraChoiceFields).toHaveBeenCalledTimes(2);
-        expect(renderer!.root.findByProps({ 'data-testid': 'choice-extra-investigate' })).toBeTruthy();
-        expect(renderer!.root.findByProps({ 'data-testid': 'choice-extra-escalate' })).toBeTruthy();
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'choice-extra-investigate' }),
+        ).toBeTruthy();
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'choice-extra-escalate' }),
+        ).toBeTruthy();
     });
 
     it('honors the title, emptyStateText, and typeHelperText overrides', async () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -448,25 +567,25 @@ describe('InspectorPanel', () => {
                     onSetChoiceOutcome: vi.fn(),
                     title: 'Node Settings',
                     typeHelperText: 'Custom type helper.',
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const titleNodes = root.findAll(
+        const root = renderer!.container;
+        const titleNodes = filterElements(
+            root,
             (n) =>
-                n.type === 'span' &&
-                n.props.children === 'Node Settings' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-text--semibold')
+                n.tagName.toLowerCase() === 'span' &&
+                n.textContent === 'Node Settings' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-text--semibold'),
         );
         expect(titleNodes).toHaveLength(1);
 
-        const helperNodes = root.findAll(
+        const helperNodes = filterElements(
+            root,
             (n) =>
-                n.type === 'div' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Custom type helper.')
+                n.tagName.toLowerCase() === 'div' && directText(n).includes('Custom type helper.'),
         );
         expect(helperNodes).toHaveLength(1);
     });
@@ -476,7 +595,7 @@ describe('InspectorPanel', () => {
         const onDeleteSelectedNode = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -486,16 +605,19 @@ describe('InspectorPanel', () => {
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
                     onDeleteSelectedNode,
-                })
+                }),
             );
         });
 
-        const deleteButtons = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props['aria-label'] === 'Delete node'
+        const deleteButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Delete node',
         );
         expect(deleteButtons).toHaveLength(1);
         await act(async () => {
-            deleteButtons[0].props.onClick();
+            fireEvent.click(deleteButtons[0]);
         });
         expect(onDeleteSelectedNode).toHaveBeenCalledTimes(1);
     });
@@ -505,7 +627,7 @@ describe('InspectorPanel', () => {
         const onUpdateSelectedNode = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -514,21 +636,21 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const typeSelect = findFormSelects(renderer!.root).find(
-            (select) => select.props.value === 'prompt'
+        const typeSelect = findFormSelects(renderer!.container).find(
+            (select) => controlValue(select) === 'prompt',
         );
         expect(typeSelect).toBeTruthy();
         await act(async () => {
-            typeSelect!.props.onChange({ target: { value: 'email' } });
+            fireEvent.change(typeSelect!, { target: { value: 'email' } });
         });
         expect(onUpdateSelectedNode).toHaveBeenCalledWith({ type: 'email' });
 
         await act(async () => {
-            renderer!.update(
+            renderer!.rerender(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: {
@@ -540,17 +662,18 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const customTypeInput = renderer!.root.findAll(
+        const customTypeInput = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'input' &&
-                node.props.placeholder === 'Enter custom type…'
+                node.tagName.toLowerCase() === 'input' &&
+                node.getAttribute('placeholder') === 'Enter custom type…',
         )[0];
         await act(async () => {
-            customTypeInput.props.onChange({ target: { value: 'updated_custom' } });
+            fireEvent.change(customTypeInput, { target: { value: 'updated_custom' } });
         });
         expect(onUpdateSelectedNode).toHaveBeenCalledWith({ type: 'updated_custom' });
     });
@@ -559,7 +682,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: tree.nodes.follow_up as EditorNode,
@@ -568,15 +691,14 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const emptyChoices = renderer!.root.findAll(
+        const emptyChoices = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'em' &&
-                Array.isArray(node.children) &&
-                node.children.includes('No choices')
+                node.tagName.toLowerCase() === 'em' && directText(node).includes('No choices'),
         );
         expect(emptyChoices).toHaveLength(1);
     });
@@ -586,7 +708,7 @@ describe('InspectorPanel', () => {
         const onUpdateSelectedNode = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -595,13 +717,16 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const textarea = renderer!.root.find((node) => node.type === 'textarea');
+        const textarea = getMatchingElement(
+            renderer!.container,
+            (node) => node.tagName.toLowerCase() === 'textarea',
+        );
         await act(async () => {
-            textarea.props.onChange({ target: { value: 'Updated prompt copy' } });
+            fireEvent.change(textarea, { target: { value: 'Updated prompt copy' } });
         });
         expect(onUpdateSelectedNode).toHaveBeenCalledWith({ prompt: 'Updated prompt copy' });
     });
@@ -614,7 +739,7 @@ describe('InspectorPanel', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: customNode,
@@ -623,17 +748,18 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const customTypeInput = renderer!.root.findAll(
+        const customTypeInput = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'input' &&
-                node.props.placeholder === 'Enter custom type…'
+                node.tagName.toLowerCase() === 'input' &&
+                node.getAttribute('placeholder') === 'Enter custom type…',
         );
         expect(customTypeInput).toHaveLength(1);
-        expect(customTypeInput[0].props.value).toBe('custom_flow');
+        expect(controlValue(customTypeInput[0])).toBe('custom_flow');
     });
 
     it('forwards choice label edits to onUpdateSelectedNode', async () => {
@@ -641,7 +767,7 @@ describe('InspectorPanel', () => {
         const onUpdateSelectedNode = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -650,19 +776,20 @@ describe('InspectorPanel', () => {
                     onDeleteChoice: vi.fn(),
                     onSetChoiceTarget: vi.fn(),
                     onSetChoiceOutcome: vi.fn(),
-                })
+                }),
             );
         });
 
-        const labelInputs = renderer!.root.findAll(
+        const labelInputs = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'input' &&
-                typeof node.props.value === 'string' &&
-                node.props.value === 'Investigate'
+                node.tagName.toLowerCase() === 'input' &&
+                typeof controlValue(node) === 'string' &&
+                controlValue(node) === 'Investigate',
         );
         expect(labelInputs).toHaveLength(1);
         await act(async () => {
-            labelInputs[0].props.onChange({ target: { value: 'Investigate further' } });
+            fireEvent.change(labelInputs[0], { target: { value: 'Investigate further' } });
         });
         expect(onUpdateSelectedNode).toHaveBeenCalledWith({
             choices: [
@@ -678,7 +805,7 @@ describe('InspectorPanel', () => {
         const choiceTypes = [{ id: 'verify', label: 'Verify through official channels' }];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -693,14 +820,21 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const typeSelect = renderer!.root.findAll(
-            (node) => node.type === 'select' && node.props['aria-label']?.startsWith('Choice type for'),
+        const typeSelect = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'select' &&
+                node.getAttribute('aria-label')?.startsWith('Choice type for'),
         )[0];
         expect(typeSelect).toBeTruthy();
         await act(async () => {
-            typeSelect.props.onChange({ target: { value: 'verify' } });
+            fireEvent.change(typeSelect, { target: { value: 'verify' } });
         });
-        expect(onSetChoiceType).toHaveBeenCalledWith('investigate', 'verify', 'Verify through official channels');
+        expect(onSetChoiceType).toHaveBeenCalledWith(
+            'investigate',
+            'verify',
+            'Verify through official channels',
+        );
     });
 
     it('calls onFocusChoice when a choice field receives focus', async () => {
@@ -708,7 +842,7 @@ describe('InspectorPanel', () => {
         const onFocusChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -722,11 +856,11 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const choiceCard = renderer!.root.findByProps({
+        const choiceCard = getByAttributes(renderer!.container, {
             id: 'choice-editor-start-investigate',
         });
         await act(async () => {
-            choiceCard.props.onFocusCapture();
+            fireEvent.focusIn(choiceCard);
         });
         expect(onFocusChoice).toHaveBeenCalledWith('investigate');
     });
@@ -736,7 +870,7 @@ describe('InspectorPanel', () => {
         const choiceTypes = [{ id: 'verify', label: 'Verify through official channels' }];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -751,15 +885,20 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const typeSelect = renderer!.root.findAll(
-            (node) => node.type === 'select' && node.props['aria-label']?.startsWith('Choice type for'),
+        const typeSelect = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'select' &&
+                node.getAttribute('aria-label')?.startsWith('Choice type for'),
         )[0];
         expect(typeSelect).toBeTruthy();
 
-        const customOption = typeSelect.findAll(
-            (node) => node.type === 'option' && node.props.value === '__custom__',
+        const customOption = filterElements(
+            typeSelect,
+            (node) =>
+                node.tagName.toLowerCase() === 'option' && controlValue(node) === '__custom__',
         )[0];
-        expect(customOption.children.join('')).toBe('investigate (custom)');
+        expect(directText(customOption).join('')).toBe('investigate (custom)');
     });
 
     it('omits the custom choice type option when the choice id is in choiceTypes', async () => {
@@ -770,7 +909,7 @@ describe('InspectorPanel', () => {
         ];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -785,11 +924,16 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const typeSelect = renderer!.root.findAll(
-            (node) => node.type === 'select' && node.props['aria-label'] === 'Choice type for investigate',
+        const typeSelect = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'select' &&
+                node.getAttribute('aria-label') === 'Choice type for investigate',
         )[0];
-        const customOptions = typeSelect.findAll(
-            (node) => node.type === 'option' && node.props.value === '__custom__',
+        const customOptions = filterElements(
+            typeSelect,
+            (node) =>
+                node.tagName.toLowerCase() === 'option' && controlValue(node) === '__custom__',
         );
         expect(customOptions).toHaveLength(0);
     });
@@ -798,7 +942,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -812,10 +956,13 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const addButton = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props['aria-label'] === 'Add choice',
+        const addButton = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Add choice',
         )[0];
-        expect(addButton.props.disabled).toBe(true);
+        expect(addButton.hasAttribute('disabled')).toBe(true);
     });
 
     it('treats a node with undefined choices as empty', async () => {
@@ -826,7 +973,7 @@ describe('InspectorPanel', () => {
         } as EditorNode;
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: nodeWithoutChoices,
@@ -839,11 +986,10 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const emptyChoices = renderer!.root.findAll(
+        const emptyChoices = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'em' &&
-                Array.isArray(node.children) &&
-                node.children.includes('No choices'),
+                node.tagName.toLowerCase() === 'em' && directText(node).includes('No choices'),
         );
         expect(emptyChoices).toHaveLength(1);
     });
@@ -853,7 +999,7 @@ describe('InspectorPanel', () => {
         const onDeleteChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -866,8 +1012,11 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const deleteIcon = renderer!.root.findAll(
-            (node) => node.props.role === 'button' && node.props['aria-label'] === 'Delete choice',
+        const deleteIcon = filterElements(
+            renderer!.container,
+            (node) =>
+                node.getAttribute('role') === 'button' &&
+                node.getAttribute('aria-label') === 'Delete choice',
         )[0];
         const mockKeyEvent = (key: string) => ({
             key,
@@ -876,12 +1025,12 @@ describe('InspectorPanel', () => {
         });
 
         await act(async () => {
-            deleteIcon.props.onKeyDown(mockKeyEvent('Enter'));
+            fireEvent.keyDown(deleteIcon, mockKeyEvent('Enter'));
         });
         expect(onDeleteChoice).toHaveBeenCalledWith('investigate');
 
         await act(async () => {
-            deleteIcon.props.onKeyDown(mockKeyEvent(' '));
+            fireEvent.keyDown(deleteIcon, mockKeyEvent(' '));
         });
         expect(onDeleteChoice).toHaveBeenCalledTimes(2);
     });
@@ -890,7 +1039,7 @@ describe('InspectorPanel', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: startNode(tree),
@@ -903,40 +1052,79 @@ describe('InspectorPanel', () => {
             );
         });
 
-        const choicesBodies = renderer!.root.findAll(
+        const choicesBodies = filterElements(
+            renderer!.container,
             (node) =>
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-card__body--flush'),
+                typeof node.getAttribute('class') === 'string' &&
+                node.getAttribute('class').includes('graph-editor-card__body--flush'),
         );
         expect(choicesBodies).toHaveLength(1);
-        expect(choicesBodies[0].props.className).not.toContain('graph-editor-hidden');
+        expect(choicesBodies[0].getAttribute('class')).not.toContain('graph-editor-hidden');
 
-        const collapseButtons = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props['aria-label'] === 'Collapse panel',
+        const collapseButtons = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Collapse panel',
         );
         expect(collapseButtons.length).toBeGreaterThan(1);
         await act(async () => {
-            collapseButtons[1].props.onClick();
+            fireEvent.click(collapseButtons[1]);
         });
 
-        expect(choicesBodies[0].props.className).toContain('graph-editor-hidden');
-        expect(choicesBodies[0].props['aria-hidden']).toBe(true);
+        expect(choicesBodies[0].getAttribute('class')).toContain('graph-editor-hidden');
+        expect(choicesBodies[0].getAttribute('aria-hidden')).toBe('true');
     });
 });
 
 it('lets the host replace choice keys and labels with contextual fields', async () => {
     const tree = createTree();
     const update = vi.fn();
-    const key = vi.fn(() => React.createElement('span', { 'data-field': 'choice-key' }, 'Key editor'));
-    const label = vi.fn(() => React.createElement('span', { 'data-field': 'choice-label' }, 'Label editor'));
+    const key = vi.fn(() =>
+        React.createElement('span', { 'data-field': 'choice-key' }, 'Key editor'),
+    );
+    const label = vi.fn(() =>
+        React.createElement('span', { 'data-field': 'choice-label' }, 'Label editor'),
+    );
     await act(async () => {
-        renderer = TestRenderer.create(React.createElement(InspectorPanel, {
-            tree, selectedNode: startNode(tree), selectionInspector: true, focusChoiceId: 'investigate',
-            onUpdateSelectedNode: update, onAddChoice: vi.fn(), onDeleteChoice: vi.fn(),
-            onSetChoiceTarget: vi.fn(), onSetChoiceOutcome: vi.fn(), renderChoiceKey: key, renderChoiceLabel: label,
-        }));
+        renderer = renderDom(
+            React.createElement(InspectorPanel, {
+                tree,
+                selectedNode: startNode(tree),
+                selectionInspector: true,
+                focusChoiceId: 'investigate',
+                onUpdateSelectedNode: update,
+                onAddChoice: vi.fn(),
+                onDeleteChoice: vi.fn(),
+                onSetChoiceTarget: vi.fn(),
+                onSetChoiceOutcome: vi.fn(),
+                renderChoiceKey: key,
+                renderChoiceLabel: label,
+            }),
+        );
     });
-    expect(renderer!.root.findByProps({ 'data-field': 'choice-key' }).children).toEqual(['Key editor']);
-    expect(key).toHaveBeenCalledWith(expect.objectContaining({ tree, node: startNode(tree), choice: startNode(tree).choices[0], onUpdateNode: update }));
-    expect(label).toHaveBeenCalledWith(expect.objectContaining({ transition: tree.transitions[0], isPublished: false }));
+    expect(
+        directText(getByAttributes(renderer!.container, { 'data-field': 'choice-key' })),
+    ).toEqual(['Key editor']);
+    expect(key).toHaveBeenCalledWith(
+        expect.objectContaining({
+            tree,
+            node: startNode(tree),
+            choice: startNode(tree).choices[0],
+            onUpdateNode: update,
+        }),
+    );
+    expect(label).toHaveBeenCalledWith(
+        expect.objectContaining({ transition: tree.transitions[0], isPublished: false }),
+    );
 });
+
+import {
+    getAllByTag,
+    getByAttributes,
+    getAllByAttributes,
+    getMatchingElement,
+    filterElements,
+    directText,
+    controlValue,
+} from '../domQueries';
