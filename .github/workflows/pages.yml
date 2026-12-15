@@ -18,16 +18,16 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: 24
-            - run: npm ci --ignore-scripts
-            - run: npm run build
             - name: Use the owning npm version
               run: npm install --global --ignore-scripts npm@11.21.2
+            - run: npm ci --ignore-scripts --strict-peer-deps --engine-strict
+            - run: npm run build
             - name: Install isolated gallery dependencies
-              run: npm ci --prefix showcase --ignore-scripts --engine-strict
+              run: npm ci --prefix showcase --ignore-scripts --engine-strict --strict-peer-deps
             - run: npm --prefix showcase run build
             - name: Install Chromium for gallery checks
               run: node showcase/node_modules/@playwright/test/cli.js install --with-deps chromium
-            - name: Verify published graph composition
+            - name: Verify qualified graph composition
               run: npm --prefix showcase test
             - uses: actions/upload-artifact@v7
               if: failure()

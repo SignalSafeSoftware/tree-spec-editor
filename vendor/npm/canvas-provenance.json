@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "package": "@signalsafe/tree-spec-editor-react",
+  "version": "0.4.0",
+  "sourceRepository": "https://github.com/SignalSafeSoftware/tree-spec-editor-react",
+  "sourceCommit": "6dd892b6dfee05732d2e946761784afc519cc2bc",
+  "archive": "signalsafe-tree-spec-editor-react-0.4.0.tgz",
+  "sha256": "89d3d265283e255d9f6e50347b927562efc5712f37bd30d5b57dead788efcb5f",
+  "status": "default-qualified unpublished source library candidate",
+  "qualification": {
+    "pullRequest": 75,
+    "run": 49459311800,
+    "independentSourceAndArchiveReview": true,
+    "nativeCoverage": 100,
+    "activeFindings": 0,
+    "uncoveredLines": 0,
+    "uncoveredConditions": 0,
+    "workflowUrl": "https://github.com/SignalSafeSoftware/tree-spec-editor-react/actions/runs/49459311800",
+    "pullRequestUrl": "https://github.com/SignalSafeSoftware/tree-spec-editor-react/pull/75",
+    "defaultWorkflowUrl": "https://github.com/SignalSafeSoftware/tree-spec-editor-react/actions/runs/49459935483",
+    "defaultRevision": "c349cf4eceaa8018485cdcbaa9b865bf1d2f3d47",
+    "defaultAnalysisId": "79d35b9b-a1ad-485a-93c2-f767a75c66b4",
+    "candidateAndDefaultTreesIdentical": true
+  },
+  "publication": "not released or published by this change",
+  "mergeCommit": "c349cf4eceaa8018485cdcbaa9b865bf1d2f3d47",
+  "sourceTree": "0e813926d74291231e8c99920738e9154cfecd74"
+}

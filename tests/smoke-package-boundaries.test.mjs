@@ -1,11 +1,4 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +11,7 @@ const roots = [];
 let manifest;
 let runtime;
 let declarations;
+let declarationConfig;
 function fixture(pkg = {}) {
     const root = mkdtempSync(join(tmpdir(), 'tree-editor-smoke-boundaries-'));
     roots.push(root);
@@ -31,6 +25,7 @@ beforeEach(() => {
     manifest = undefined;
     runtime = undefined;
     declarations = undefined;
+    declarationConfig = undefined;
     command.mockImplementation((executable, args, options) => {
         if (args[0] === 'pack') {
             roots.push(args.at(-1));
@@ -40,24 +35,21 @@ beforeEach(() => {
             return 'package/package.json\npackage/README.md\npackage/LICENSE\n';
         if (args[0] === 'install') {
             roots.push(options.cwd);
-            manifest = JSON.parse(
-                readFileSync(join(options.cwd, 'package.json'), 'utf8'),
+            manifest = JSON.parse(readFileSync(join(options.cwd, 'package.json'), 'utf8'));
+        }
+        if (args[0]?.endsWith('verify-runtime.mjs')) runtime = readFileSync(args[0], 'utf8');
+        if (args[0]?.endsWith('typescript/bin/tsc')) {
+            declarations = readFileSync(join(options.cwd, 'consumer.tsx'), 'utf8');
+            declarationConfig = JSON.parse(
+                readFileSync(join(options.cwd, 'tsconfig.json'), 'utf8'),
             );
         }
-        if (args[0]?.endsWith('verify-runtime.mjs'))
-            runtime = readFileSync(args[0], 'utf8');
-        if (args[0]?.endsWith('typescript/bin/tsc'))
-            declarations = readFileSync(
-                join(options.cwd, 'consumer.ts'),
-                'utf8',
-            );
         return '';
     });
 });
 afterEach(() => {
     vi.unstubAllGlobals();
-    for (const root of roots.splice(0))
-        rmSync(root, { recursive: true, force: true });
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
     command.mockReset();
 });
 
@@ -79,10 +71,7 @@ describe('package smoke command boundaries', () => {
         });
         mkdirSync(join(root, 'scripts'));
         writeFileSync(join(root, 'tsconfig.build.json'), '{}');
-        writeFileSync(
-            join(root, 'scripts/fix-node-esm-relative-imports.ts'),
-            '',
-        );
+        writeFileSync(join(root, 'scripts/fix-node-esm-relative-imports.ts'), '');
         runSmokePackage(
             {
                 runtimeChecks: [
@@ -95,24 +84,12 @@ describe('package smoke command boundaries', () => {
         );
         expect(command).toHaveBeenCalledWith(
             'npm.cmd',
-            [
-                'exec',
-                '--',
-                'tsc',
-                '-p',
-                join(root, '.smoke-tsconfig.build.json'),
-            ],
+            ['exec', '--', 'tsc', '-p', join(root, '.smoke-tsconfig.build.json')],
             { cwd: root, stdio: 'inherit' },
         );
         expect(command).toHaveBeenCalledWith(
             'npm.cmd',
-            [
-                'exec',
-                '--',
-                'tsx',
-                join(root, 'scripts/fix-node-esm-relative-imports.ts'),
-                'dist',
-            ],
+            ['exec', '--', 'tsx', join(root, 'scripts/fix-node-esm-relative-imports.ts'), 'dist'],
             { cwd: root, stdio: 'inherit' },
         );
         expect(manifest.dependencies.react).toBe('19.2.0');
@@ -126,9 +103,12 @@ describe('package smoke command boundaries', () => {
         expect(runtime).toContain('await import("fixture/nested")');
         expect(runtime).toContain('await import("fixture")');
         expect(declarations).toContain('from "fixture/nested"');
-        expect(existsSync(join(root, '.smoke-tsconfig.build.json'))).toBe(
-            false,
-        );
+        expect(declarationConfig.compilerOptions.skipLibCheck).toBe(false);
+        expect(declarationConfig.include).toEqual([
+            'consumer.tsx',
+            'node_modules/fixture/dist/**/*.d.ts',
+        ]);
+        expect(existsSync(join(root, '.smoke-tsconfig.build.json'))).toBe(false);
     });
 
     it('uses declared peers and fallback compiler/type tools when no development overrides exist', () => {
@@ -150,7 +130,10 @@ describe('package smoke command boundaries', () => {
     });
 
     it('does not add React typing packages to a non-React declaration consumer', () => {
-        runSmokePackage({ typecheckSubpaths: ['.'] }, fixture({ devDependencies: { typescript: '7.0.2' } }));
+        runSmokePackage(
+            { typecheckSubpaths: ['.'] },
+            fixture({ devDependencies: { typescript: '7.0.2' } }),
+        );
         expect(manifest.devDependencies).toEqual({ typescript: '7.0.2' });
         expect(declarations).toContain('from "fixture"');
         expect(runtime).toBeUndefined();
@@ -185,8 +168,6 @@ describe('package smoke command boundaries', () => {
             throw new Error('compiler failure');
         });
         expect(() => runSmokePackage({}, root)).toThrow('compiler failure');
-        expect(existsSync(join(root, '.smoke-tsconfig.build.json'))).toBe(
-            false,
-        );
+        expect(existsSync(join(root, '.smoke-tsconfig.build.json'))).toBe(false);
     });
 });

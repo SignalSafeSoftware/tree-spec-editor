@@ -123,6 +123,7 @@ describe('owning package production tools', () => {
                 types: './dist/index.d.ts',
                 files: ['dist', 'README.md', 'LICENSE'],
                 scripts: { build: 'node scripts/build.mjs' },
+                devDependencies: { typescript: '7.0.2' },
             }),
         );
         writeFileSync(join(root, 'README.md'), 'Fixture package');
@@ -132,6 +133,14 @@ describe('owning package production tools', () => {
             "import { mkdirSync, writeFileSync } from 'node:fs'; mkdirSync('dist', {recursive:true}); writeFileSync('dist/index.js', 'export const fixture = true;'); writeFileSync('dist/index.d.ts', 'export declare const fixture: boolean;');",
         );
         runSmokePackage({ runtimeChecks: [{ exports: ['fixture'] }] }, root);
+        runSmokePackage({ typecheckSubpaths: ['.'] }, root);
+        // The installed dependency graph must be checked too. This declaration
+        // reproduces a removed global JSX dependency in an unexported shipped file.
+        writeFileSync(
+            join(root, 'scripts/build.mjs'),
+            "import { mkdirSync, writeFileSync } from 'node:fs'; mkdirSync('dist', {recursive:true}); writeFileSync('dist/index.js', 'export const fixture = true;'); writeFileSync('dist/index.d.ts', 'export declare const fixture: boolean;'); writeFileSync('dist/private.d.ts', 'export declare const internal: JSX.Element;');",
+        );
+        assert.throws(() => runSmokePackage({ typecheckSubpaths: ['.'] }, root), /tsc/);
         // Missing exports must fail the actual installed consumer, not a source alias.
         assert.throws(() =>
             runSmokePackage({ runtimeChecks: [{ subpath: '.', exports: ['absent'] }] }, root),
@@ -154,5 +163,5 @@ describe('owning package production tools', () => {
         } finally {
             output.mockRestore();
         }
-    }, 120000);
+    }, 240000);
 });
