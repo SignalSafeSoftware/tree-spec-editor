@@ -1,0 +1,10 @@
+{
+  "package": "@signalsafe/tree-spec-editor",
+  "version": "0.6.0",
+  "sourceCommit": "363f279ce3d2b80b5a4a96cc83bc91be089ef279",
+  "archiveSha256": "1faf3eb825766169067b0c321d06b72fe2b0cac17d72b07a36e6c341c03fada8",
+  "status": "superseded unpublished limited library candidate",
+  "published": false,
+  "registryReleaseApproval": false,
+  "recordPreservedByteForByte": true
+}

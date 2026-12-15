@@ -1,5 +1,12 @@
 import { runSmokePackage } from './smoke-package-lib.mjs';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const canvasArchive = new URL(
+    `../${pkg.devDependencies['@signalsafe/tree-spec-editor-react'].slice('file:'.length)}`,
+    import.meta.url,
+);
 
 runSmokePackage({
     runtimeChecks: [{ subpath: '.', exports: ['EdgesPanel', 'InspectorPanel', 'default'] }],
@@ -15,7 +22,7 @@ runSmokePackage({
         devDependencies: { '@types/react': types, '@types/react-dom': domTypes, typescript },
     })),
     dependencyArtifacts: {
-        '@signalsafe/tree-spec-editor-react': `file:${fileURLToPath(new URL('../vendor/npm/signalsafe-tree-spec-editor-react-0.4.0.tgz', import.meta.url))}`,
+        '@signalsafe/tree-spec-editor-react': `file:${fileURLToPath(canvasArchive)}`,
     },
     typecheckSource: `
 import TreeSpecGraphEditor, {
@@ -25,7 +32,12 @@ import TreeSpecGraphEditor, {
     type EditorTree,
     type GraphSelection,
 } from '@signalsafe/tree-spec-editor';
-import { Background, Controls, ReactFlow } from '@xyflow/react';
+import {
+    useTreeSpecEditor,
+    type TreeSpecEditorAdapter,
+    type UseTreeSpecEditorOptions,
+    type UseTreeSpecEditorResult,
+} from '@signalsafe/tree-spec-editor-react';
 
 const tree: EditorTree = {
     start_node: 'request',
@@ -38,6 +50,16 @@ export const canvas = <TreeSpecGraphEditor tree={tree} onChange={next => { tree.
 export const nodes = <NodesPanel tree={tree} nodeSearch="" selection={selection} showMiniMap={false} onNodeSearchChange={() => {}} onNodeSelect={() => {}} onShowMiniMapChange={() => {}} />;
 export const issues = <IssuesPanel issues={[]} lastValidatedAt={null} onSelectIssue={() => {}} issueSearch="" onIssueSearchChange={() => {}} />;
 export const toolbar = <ToolbarPanel items={[]} />;
-export const flow = <ReactFlow nodes={[]} edges={[]}><Background /><Controls /></ReactFlow>;
+const adapter: TreeSpecEditorAdapter = {
+    getVersion: async () => null,
+    updateVersion: async () => {},
+};
+const options: UseTreeSpecEditorOptions = { adapter, entityId: 'fixture' };
+export function PublicEditorComposition() {
+    const editor: UseTreeSpecEditorResult = useTreeSpecEditor(options);
+    return <TreeSpecGraphEditor tree={editor.tree ?? tree} onChange={editor.actions.setTree}
+        selected={editor.selection} onSelect={editor.actions.setSelection}
+        onChoiceSelect={editor.actions.selectChoice} readOnly={editor.readOnly} />;
+}
 `,
 });

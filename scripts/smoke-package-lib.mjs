@@ -308,6 +308,7 @@ function runTypeChecks(consumerDir, packageName, subpaths, source = '') {
                     module: 'NodeNext',
                     moduleResolution: 'NodeNext',
                     strict: true,
+                    exactOptionalPropertyTypes: true,
                     noEmit: true,
                     skipLibCheck: false,
                     jsx: 'react-jsx',

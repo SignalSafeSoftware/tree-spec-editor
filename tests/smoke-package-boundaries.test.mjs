@@ -104,6 +104,7 @@ describe('package smoke command boundaries', () => {
         expect(runtime).toContain('await import("fixture")');
         expect(declarations).toContain('from "fixture/nested"');
         expect(declarationConfig.compilerOptions.skipLibCheck).toBe(false);
+        expect(declarationConfig.compilerOptions.exactOptionalPropertyTypes).toBe(true);
         expect(declarationConfig.include).toEqual([
             'consumer.tsx',
             'node_modules/fixture/dist/**/*.d.ts',

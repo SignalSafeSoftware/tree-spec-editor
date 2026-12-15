@@ -96,6 +96,6 @@
         "@testing-library/dom": "10.4.2",
         "jsdom": "31.3.0",
         "@xyflow/react": "13.1.0",
-        "@signalsafe/tree-spec-editor-react": "file:vendor/npm/signalsafe-tree-spec-editor-react-0.4.0.tgz"
+        "@signalsafe/tree-spec-editor-react": "file:vendor/npm/85cf83afd7177842c93401d683b8f69713e4ebd3/signalsafe-tree-spec-editor-react-0.4.0.tgz"
     }
 }
