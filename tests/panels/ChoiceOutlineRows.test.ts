@@ -2,14 +2,21 @@
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import ChoiceOutlineRows, { type ChoiceOutlineRowsProps } from '../../src/panels/ChoiceOutlineRows';
-import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
+import {
+    render as renderDom,
+    act,
+    createEvent,
+    fireEvent,
+    type RenderResult,
+} from '@testing-library/react';
 let renderer: RenderResult | undefined;
+const choices = [
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: '' },
+];
 function mount(patch: Partial<ChoiceOutlineRowsProps> = {}) {
     const props = {
-        choices: [
-            { id: 'a', label: 'Alpha' },
-            { id: 'b', label: '' },
-        ],
+        choices,
         readOnly: false,
         ...patch,
     };
@@ -22,7 +29,6 @@ function mount(patch: Partial<ChoiceOutlineRowsProps> = {}) {
 function event(key = '') {
     return {
         key,
-        preventDefault: vi.fn(),
         dataTransfer: { effectAllowed: 'none', dropEffect: 'none', setData: vi.fn() },
     };
 }
@@ -36,19 +42,40 @@ it('drags choices to a sibling position and clears the drop marker', () => {
     const root = mount({ onSelect: select, onReorder: reorder, selectedId: 'a' });
     const rows = getAllByTag(root, 'li');
     const grip = getByAttributes(root, { 'aria-label': 'Reorder choice a' });
-    const before = event();
+    const overBefore = createEvent.dragOver(rows[1], { ...event(), cancelable: true });
+    const dropBefore = createEvent.drop(rows[1], { ...event(), cancelable: true });
+    const bubbledOver = vi.fn();
+    const bubbledDrop = vi.fn();
+    root.addEventListener('dragover', bubbledOver);
+    root.addEventListener('drop', bubbledDrop);
     act(() => {
-        fireEvent.dragOver(rows[1], before);
-        fireEvent.drop(rows[1], before);
+        fireEvent(rows[1], overBefore);
+        fireEvent(rows[1], dropBefore);
     });
-    expect(before.preventDefault).not.toHaveBeenCalled();
+    expect(overBefore.cancelable).toBe(true);
+    expect(dropBefore.cancelable).toBe(true);
+    expect(overBefore.defaultPrevented).toBe(false);
+    expect(dropBefore.defaultPrevented).toBe(false);
+    expect(bubbledOver).toHaveBeenCalledExactlyOnceWith(overBefore);
+    expect(bubbledDrop).toHaveBeenCalledExactlyOnceWith(dropBefore);
+    expect(reorder).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(rows[1].getAttribute('class')).not.toContain('graph-editor-choice-drop-target');
     const drag = event();
     act(() => fireEvent.dragStart(grip, drag));
     expect(drag.dataTransfer.setData).toHaveBeenCalledWith('text/plain', 'a');
     expect(select).toHaveBeenCalledWith('a');
-    act(() => fireEvent.dragOver(rows[1], drag));
+    const activeOver = createEvent.dragOver(rows[1], { ...drag, cancelable: true });
+    act(() => {
+        fireEvent(rows[1], activeOver);
+    });
+    expect(activeOver.defaultPrevented).toBe(true);
     expect(rows[1].getAttribute('class')).toContain('graph-editor-choice-drop-target');
-    act(() => fireEvent.drop(rows[1], drag));
+    const activeDrop = createEvent.drop(rows[1], { ...drag, cancelable: true });
+    act(() => {
+        fireEvent(rows[1], activeDrop);
+    });
+    expect(activeDrop.defaultPrevented).toBe(true);
     expect(reorder).toHaveBeenCalledWith('a', 1);
     expect(rows[1].getAttribute('class')).not.toContain('graph-editor-choice-drop-target');
     act(() => fireEvent.dragEnd(grip));
@@ -82,7 +109,7 @@ it('keeps published choices selectable while rejecting drag and keyboard mutatio
     const root = mount({ onReorder: reorder, readOnly: true });
     const grip = getByAttributes(root, { 'aria-label': 'Reorder choice a' });
     expect(grip.hasAttribute('disabled')).toBe(true);
-    expect(grip.getAttribute('draggable') === 'true').toBe(false);
+    expect(grip.getAttribute('draggable')).not.toBe('true');
     const drag = event();
     act(() => {
         expect(fireEvent.dragStart(grip, drag)).toBe(false);
@@ -93,11 +120,43 @@ it('keeps published choices selectable while rejecting drag and keyboard mutatio
     expect(reorder).not.toHaveBeenCalled();
 });
 it('omits grips when reordering is not available and ignores outside drops', () => {
-    const root = mount();
+    const select = vi.fn();
+    const reorder = vi.fn();
+    const root = mount({ onSelect: select });
     expect(getAllByAttributes(root, { draggable: true })).toHaveLength(0);
-    const drag = event();
-    act(() => fireEvent.drop(getAllByTag(root, 'li')[0], drag));
-    expect(drag.preventDefault).not.toHaveBeenCalled();
+    const row = getAllByTag(root, 'li')[0];
+    const outsideDrop = createEvent.drop(row, { ...event(), cancelable: true });
+    const bubbled = vi.fn();
+    root.addEventListener('drop', bubbled);
+    act(() => {
+        fireEvent(row, outsideDrop);
+    });
+    expect(outsideDrop.cancelable).toBe(true);
+    expect(outsideDrop.defaultPrevented).toBe(false);
+    expect(bubbled).toHaveBeenCalledExactlyOnceWith(outsideDrop);
+    expect(select).not.toHaveBeenCalled();
+
+    renderer?.rerender(
+        React.createElement(ChoiceOutlineRows, {
+            choices,
+            readOnly: false,
+            onSelect: select,
+            onReorder: reorder,
+        }),
+    );
+    fireEvent.dragStart(getByAttributes(root, { 'aria-label': 'Reorder choice a' }), event());
+    expect(select).toHaveBeenCalledExactlyOnceWith('a');
+    renderer?.rerender(
+        React.createElement(ChoiceOutlineRows, { choices, readOnly: false, onSelect: select }),
+    );
+    expect(getAllByAttributes(root, { draggable: true })).toHaveLength(0);
+    const removedCapabilityDrop = createEvent.drop(row, { ...event(), cancelable: true });
+    fireEvent(row, removedCapabilityDrop);
+    expect(removedCapabilityDrop.defaultPrevented).toBe(false);
+    expect(bubbled).toHaveBeenCalledTimes(2);
+    expect(bubbled.mock.calls[1][0]).toBe(removedCapabilityDrop);
+    expect(reorder).not.toHaveBeenCalled();
+    expect(select).toHaveBeenCalledOnce();
 });
 
 it.each(['a', 'b'])('shows native action buttons only on selected choice %s', (selectedId) => {
