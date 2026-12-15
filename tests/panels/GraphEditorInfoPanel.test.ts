@@ -1,11 +1,12 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTOSAVE_STATUS } from '@signalsafe/tree-spec-editor-core';
 import GraphEditorInfoPanel from '../../src/panels/GraphEditorInfoPanel';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -19,7 +20,7 @@ afterEach(() => {
 describe('GraphEditorInfoPanel', () => {
     it('renders scenario, version, name, and timestamps', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(GraphEditorInfoPanel, {
                     scenarioId: 'sc-1',
                     versionId: 'ver-2',
@@ -33,7 +34,7 @@ describe('GraphEditorInfoPanel', () => {
             );
         });
 
-        const text = JSON.stringify(renderer!.toJSON());
+        const text = renderer!.container.textContent;
         expect(text).toContain('sc-1');
         expect(text).toContain('ver-2');
         expect(text).toContain('Phishing intro');
@@ -42,7 +43,7 @@ describe('GraphEditorInfoPanel', () => {
 
     it('shows em dash for missing timestamps', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(GraphEditorInfoPanel, {
                     scenarioId: 'a',
                     versionId: 'b',
@@ -56,14 +57,14 @@ describe('GraphEditorInfoPanel', () => {
             );
         });
 
-        const text = JSON.stringify(renderer!.toJSON());
+        const text = renderer!.container.textContent;
         expect(text).toContain('—');
         expect(text).toContain('Not validated');
     });
 
     it('renders optional node and transition counts in the property table', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(GraphEditorInfoPanel, {
                     scenarioId: 'sc-1',
                     versionId: 'ver-2',
@@ -79,7 +80,7 @@ describe('GraphEditorInfoPanel', () => {
             );
         });
 
-        const text = JSON.stringify(renderer!.toJSON());
+        const text = renderer!.container.textContent;
         expect(text).toContain('Nodes');
         expect(text).toContain('17');
         expect(text).toContain('Transitions');
@@ -90,7 +91,7 @@ describe('GraphEditorInfoPanel', () => {
         const onUpdateDefaultEdgeType = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(GraphEditorInfoPanel, {
                     scenarioId: 'sc-1',
                     versionId: 'ver-2',
@@ -106,37 +107,53 @@ describe('GraphEditorInfoPanel', () => {
             );
         });
 
-        const text = JSON.stringify(renderer!.toJSON());
+        const text = renderer!.container.textContent;
         expect(text).toContain('Scenario default edge type');
         expect(text).toContain('Global');
 
-        const defaultSelect = renderer!.root.findAll(
-            (node) => node.type === 'select' && node.props.value === 'smoothstep',
+        const defaultSelect = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'select' && controlValue(node) === 'smoothstep',
         )[0];
         await act(async () => {
-            defaultSelect.props.onChange({ target: { value: 'step' } });
+            fireEvent.change(defaultSelect, { target: { value: 'step' } });
         });
         expect(onUpdateDefaultEdgeType).toHaveBeenCalledWith('step');
     });
     it('retains the chosen tab when collapsing and reopening the content', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(React.createElement(GraphEditorInfoPanel, {
-                scenarioId: 'sc-1', versionId: 'v-1', name: 'Example',
-                createdAt: null, updatedAt: null, isPublished: false,
-                autosaveStatus: AUTOSAVE_STATUS.IDLE, lastValidatedAt: null,
-                onUpdateDefaultEdgeType: vi.fn(),
-            }));
+            renderer = renderDom(
+                React.createElement(GraphEditorInfoPanel, {
+                    scenarioId: 'sc-1',
+                    versionId: 'v-1',
+                    name: 'Example',
+                    createdAt: null,
+                    updatedAt: null,
+                    isPublished: false,
+                    autosaveStatus: AUTOSAVE_STATUS.IDLE,
+                    lastValidatedAt: null,
+                    onUpdateDefaultEdgeType: vi.fn(),
+                }),
+            );
         });
-        const global = () => renderer!.root.findAllByProps({ role: 'tab' })[1];
-        await act(async () => global().props.onClick());
-        expect(global().props['aria-selected']).toBe(true);
-        const toggle = () => renderer!.root.findAll((node) => node.type === 'button' && node.props['aria-expanded'] !== undefined)[0];
-        await act(async () => toggle().props.onClick());
-        expect(toggle().props['aria-expanded']).toBe(false);
-        expect(global().props['aria-selected']).toBe(true);
-        await act(async () => toggle().props.onClick());
-        expect(toggle().props['aria-expanded']).toBe(true);
-        expect(global().props['aria-selected']).toBe(true);
+        const global = () => getAllByAttributes(renderer!.container, { role: 'tab' })[1];
+        await act(async () => fireEvent.click(global()));
+        expect(global().getAttribute('aria-selected')).toBe('true');
+        const toggle = () =>
+            filterElements(
+                renderer!.container,
+                (node) =>
+                    node.tagName.toLowerCase() === 'button' &&
+                    node.getAttribute('aria-expanded') !== null,
+            )[0];
+        await act(async () => fireEvent.click(toggle()));
+        expect(toggle().getAttribute('aria-expanded')).toBe('false');
+        expect(global().getAttribute('aria-selected')).toBe('true');
+        await act(async () => fireEvent.click(toggle()));
+        expect(toggle().getAttribute('aria-expanded')).toBe('true');
+        expect(global().getAttribute('aria-selected')).toBe('true');
     });
-
 });
+
+import { getAllByAttributes, filterElements, controlValue } from '../domQueries';

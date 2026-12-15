@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +8,7 @@ import type { EditorTree, GraphSelection } from '@signalsafe/tree-spec-editor-co
 import type { TreeSpecIssue } from '@signalsafe/tree-spec';
 
 import { collectBootstrapViolations } from './bootstrapClassDenylist';
-import { TestRenderer, act } from './reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 const NO_SELECTION: GraphSelection = { kind: null, id: null };
 
@@ -32,7 +33,7 @@ function createIssues(): TreeSpecIssue[] {
 }
 
 describe('graph-editor runtime class hooks', () => {
-    let renderer: TestRenderer.ReactTestRenderer | null = null;
+    let renderer: RenderResult | null = null;
 
     afterEach(() => {
         renderer?.unmount();
@@ -41,7 +42,7 @@ describe('graph-editor runtime class hooks', () => {
 
     it('NodesPanel uses graph-editor hooks not Bootstrap utilities', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(NodesPanel, {
                     tree: createTree(),
                     nodeSearch: '',
@@ -54,26 +55,28 @@ describe('graph-editor runtime class hooks', () => {
             );
         });
 
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-card'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-card'),
             ).length,
         ).toBeGreaterThan(0);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-flex-grow-1'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-flex-grow-1'),
             ).length,
         ).toBeGreaterThan(0);
     });
 
     it('IssuesPanel uses graph-editor hooks not Bootstrap utilities', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     lastValidatedAt: null,
@@ -84,20 +87,24 @@ describe('graph-editor runtime class hooks', () => {
             );
         });
 
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-card'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-card'),
             ).length,
         ).toBeGreaterThan(0);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-flex-shrink-0'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-flex-shrink-0'),
             ).length,
         ).toBeGreaterThan(0);
     });
 });
+
+import { filterElements } from './domQueries';

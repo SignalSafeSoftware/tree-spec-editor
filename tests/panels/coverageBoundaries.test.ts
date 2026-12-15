@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AUTOSAVE_STATUS, END_NODE_ID, type EditorTree } from '@signalsafe/tree-spec-editor-core';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 import AdvancedJsonPanel from '../../src/panels/AdvancedJsonPanel';
 import ChoiceEdgeAppearanceFields from '../../src/panels/ChoiceEdgeAppearanceFields';
 import GraphEditorInfoPanel, {
@@ -18,12 +19,12 @@ import { EditorCheckbox, EditorSwitch } from '../../src/ui/primitives';
 import PublishReviewModal from '../../src/modals/PublishReviewModal';
 import DraftHistoryModal from '../../src/modals/DraftHistoryModal';
 
-let renderer: ReturnType<typeof TestRenderer.create>;
+let renderer: RenderResult;
 function render(element: React.ReactElement) {
     act(() => {
-        renderer = TestRenderer.create(element);
+        renderer = renderDom(element);
     });
-    return renderer.root;
+    return renderer.container;
 }
 afterEach(() => {
     act(() => renderer?.unmount());
@@ -51,13 +52,15 @@ it('discloses advanced JSON even with only a collapse action', () => {
     const root = render(
         React.createElement(AdvancedJsonPanel, { children: 'Draft', onCollapseAll }),
     );
-    const toggle = root.findByProps({ 'aria-expanded': true });
-    act(() => toggle.props.onClick());
-    expect(root.findByProps({ 'aria-expanded': false })).toBeDefined();
-    expect(root.findAll((node) => node.props['aria-hidden'] === true)).toHaveLength(1);
-    root.findAllByType('button')
-        .find((button) => button.children.includes('Compress all'))!
-        .props.onClick();
+    const toggle = getByAttributes(root, { 'aria-expanded': true });
+    act(() => fireEvent.click(toggle));
+    expect(getByAttributes(root, { 'aria-expanded': false })).toBeDefined();
+    expect(
+        filterElements(root, (node) => node.getAttribute('aria-hidden') === 'true'),
+    ).toHaveLength(1);
+    fireEvent.click(
+        getAllByTag(root, 'button').find((button) => directText(button).includes('Compress all'))!,
+    );
     expect(onCollapseAll).toHaveBeenCalledOnce();
 });
 
@@ -73,7 +76,7 @@ it('resets an authored edge color and exposes a disabled reset for defaults', ()
             onPatch,
         }),
     );
-    root.findByType('button').props.onClick();
+    fireEvent.click(getByTag(root, 'button'));
     expect(onPatch).toHaveBeenCalledExactlyOnceWith({ strokeColor: undefined });
 });
 
@@ -87,8 +90,8 @@ it('keeps native checkbox and switch labels optional', () => {
             React.createElement(EditorSwitch),
         ),
     );
-    expect(root.findAllByType('input')).toHaveLength(3);
-    expect(root.findAllByType('span').map((span) => span.children.join(''))).toEqual(['Named']);
+    expect(getAllByTag(root, 'input')).toHaveLength(3);
+    expect(getAllByTag(root, 'span').map((span) => directText(span).join(''))).toEqual(['Named']);
 });
 
 it('renders an empty publish review without invoking a diff provider', () => {
@@ -105,7 +108,7 @@ it('renders an empty publish review without invoking a diff provider', () => {
             computeDiffSummary,
         }),
     );
-    expect(root.findAllByType('li')).toHaveLength(0);
+    expect(getAllByTag(root, 'li')).toHaveLength(0);
     expect(computeDiffSummary).not.toHaveBeenCalled();
 });
 
@@ -124,8 +127,9 @@ it('disables snapshot creation for an empty draft while retaining the modal', ()
         }),
     );
     expect(
-        root.findAllByType('button').find((button) => button.children.includes('Create snapshot'))!
-            .props.disabled,
+        getAllByTag(root, 'button')
+            .find((button) => directText(button).includes('Create snapshot'))!
+            .hasAttribute('disabled'),
     ).toBe(true);
 });
 
@@ -143,28 +147,26 @@ it('keeps information navigation safe when its focus target is detached', () => 
     };
     Reflect.set(props, 'autosaveStatus', 'unrecognized');
     const root = render(React.createElement(GraphEditorInfoPanel, props));
-    const preventDefault = vi.fn();
-    act(() =>
-        root
-            .findAllByProps({ role: 'tab' })[0]!
-            .props.onKeyDown({
-                key: 'End',
-                preventDefault,
-                currentTarget: { parentElement: null },
-            }),
-    );
-    expect(root.findAllByProps({ role: 'tab' })[1]!.props['aria-selected']).toBe(true);
-    act(() =>
-        root
-            .findAllByProps({ role: 'tab' })[1]!
-            .props.onKeyDown({
-                key: 'Home',
-                preventDefault,
-                currentTarget: { parentElement: { querySelector: () => null } },
-            }),
-    );
-    expect(preventDefault).toHaveBeenCalledTimes(2);
-    expect(root.findAllByType('span').some((span) => span.children.includes('—'))).toBe(true);
+    const first = getAllByAttributes(root, { role: 'tab' })[0];
+    const missingParent = vi.spyOn(first, 'parentElement', 'get').mockReturnValueOnce(null);
+    const end = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true });
+    act(() => {
+        fireEvent(first, end);
+    });
+    expect(missingParent).toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(true);
+    expect(getAllByAttributes(root, { role: 'tab' })[1].getAttribute('aria-selected')).toBe('true');
+    const current = getAllByAttributes(root, { role: 'tab' })[1];
+    const parent = current.parentElement;
+    if (!parent) throw new Error('Missing information tab list');
+    const missingTarget = vi.spyOn(parent, 'querySelector').mockReturnValueOnce(null);
+    const home = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true });
+    act(() => {
+        fireEvent(current, home);
+    });
+    expect(missingTarget).toHaveBeenCalled();
+    expect(home.defaultPrevented).toBe(true);
+    expect(getAllByTag(root, 'span').some((span) => directText(span).includes('—'))).toBe(true);
 });
 
 it('filters malformed JavaScript draft nodes without losing fallback labels or selection', () => {
@@ -186,24 +188,26 @@ it('filters malformed JavaScript draft nodes without losing fallback labels or s
         onShowMiniMapChange,
     };
     const root = render(React.createElement(NodesPanel, props));
-    expect(root.findAllByType('p').map((p) => p.children.join(''))).toEqual([
+    expect(getAllByTag(root, 'p').map((p) => directText(p).join(''))).toEqual([
         '(empty)',
         '(empty)',
         '(empty)',
     ]);
-    root.findByProps({ placeholder: 'Search nodes…' }).props.onChange({
+    fireEvent.change(getByAttributes(root, { placeholder: 'Search nodes…' }), {
         target: { value: 'find-me' },
     });
-    root.findByProps({ role: 'switch' }).props.onChange({ target: { checked: true } });
+    fireEvent.click(getByAttributes(root, { role: 'switch' }));
     expect(onNodeSearchChange).toHaveBeenCalledExactlyOnceWith('find-me');
     expect(onShowMiniMapChange).toHaveBeenCalledExactlyOnceWith(true);
     act(() =>
-        renderer.update(React.createElement(NodesPanel, { ...props, nodeSearch: 'find-me' })),
+        renderer.rerender(React.createElement(NodesPanel, { ...props, nodeSearch: 'find-me' })),
     );
-    expect(root.findAllByType('p')).toHaveLength(1);
-    const toggle = root.findByProps({ 'aria-expanded': true });
-    act(() => toggle.props.onClick());
-    expect(root.findAll((node) => node.props['aria-hidden'] === true)).toHaveLength(1);
+    expect(getAllByTag(root, 'p')).toHaveLength(1);
+    const toggle = getByAttributes(root, { 'aria-expanded': true });
+    act(() => fireEvent.click(toggle));
+    expect(
+        filterElements(root, (node) => node.getAttribute('aria-hidden') === 'true'),
+    ).toHaveLength(1);
 });
 
 it('filters and selects issues without a recorded type or choice and owns its disclosure', () => {
@@ -223,12 +227,12 @@ it('filters and selects issues without a recorded type or choice and owns its di
             selection: { kind: 'node', id: 'n1' },
         }),
     );
-    root.findByType('input').props.onChange({ target: { value: 'next' } });
+    fireEvent.change(getByTag(root, 'input'), { target: { value: 'next' } });
     expect(onIssueSearchChange).toHaveBeenCalledExactlyOnceWith('next');
-    root.findByProps({ 'aria-current': 'true' }).props.onClick();
+    fireEvent.click(getByAttributes(root, { 'aria-current': 'true' }));
     expect(onSelectIssue).toHaveBeenCalledExactlyOnceWith(issue);
-    act(() => root.findByProps({ 'aria-expanded': true }).props.onClick());
-    expect(root.findByProps({ 'aria-expanded': false })).toBeDefined();
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-expanded': true })));
+    expect(getByAttributes(root, { 'aria-expanded': false })).toBeDefined();
 });
 
 it('required-node disclosure remains available for published nodes', () => {
@@ -244,9 +248,11 @@ it('required-node disclosure remains available for published nodes', () => {
             onDeleteSelectedNode: vi.fn(),
         }),
     );
-    expect(root.findByProps({ 'aria-label': 'Delete node' }).props.disabled).toBe(true);
-    act(() => root.findByProps({ 'aria-expanded': true }).props.onClick());
-    expect(root.findByProps({ 'aria-expanded': false })).toBeDefined();
+    expect(getByAttributes(root, { 'aria-label': 'Delete node' }).hasAttribute('disabled')).toBe(
+        true,
+    );
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-expanded': true })));
+    expect(getByAttributes(root, { 'aria-expanded': false })).toBeDefined();
 });
 
 it('does not save the custom-type sentinel as a real node type', () => {
@@ -259,7 +265,7 @@ it('does not save the custom-type sentinel as a real node type', () => {
             typeHelperText: '',
         }),
     );
-    root.findByType('select').props.onChange({ target: { value: '__custom__' } });
+    fireEvent.change(getByTag(root, 'select'), { target: { value: '__custom__' } });
     expect(onUpdateSelectedNode).not.toHaveBeenCalled();
 });
 
@@ -283,9 +289,10 @@ it('renders custom-choice fallbacks and preserves unrelated choice labels', () =
         hideOutcomeField: true,
     };
     const root = render(React.createElement(ChoiceEditorCard, props));
-    root.findAllByType('input')
-        .find((input) => input.props.value === 'First')!
-        .props.onChange({ target: { value: 'Updated' } });
+    fireEvent.change(
+        getAllByTag(root, 'input').find((input) => controlValue(input) === 'First')!,
+        { target: { value: 'Updated' } },
+    );
     expect(onUpdateSelectedNode).toHaveBeenCalledExactlyOnceWith({
         choices: [
             { id: 'c1', label: 'Updated' },
@@ -293,7 +300,7 @@ it('renders custom-choice fallbacks and preserves unrelated choice labels', () =
         ],
     });
     act(() =>
-        renderer.update(
+        renderer.rerender(
             React.createElement(ChoiceEditorCard, {
                 ...props,
                 choiceTypes: [],
@@ -302,11 +309,14 @@ it('renders custom-choice fallbacks and preserves unrelated choice labels', () =
             }),
         ),
     );
-    expect(root.findByProps({ 'aria-expanded': true }).findByType('span').props.title).toBe('blank');
+    expect(
+        getByTag(getByAttributes(root, { 'aria-expanded': true }), 'span').getAttribute('title'),
+    ).toBe('blank');
     Reflect.deleteProperty(tree.nodes.n1!, 'choices');
-    root.findAllByType('input')
-        .find((input) => input.props.value === '')!
-        .props.onChange({ target: { value: 'Ignored' } });
+    fireEvent.change(
+        getAllByTag(root, 'input').find((input) => controlValue(input) === '')!,
+        { target: { value: 'Ignored' } },
+    );
     expect(onUpdateSelectedNode).toHaveBeenLastCalledWith({ choices: [] });
 });
 
@@ -321,15 +331,15 @@ it('keeps a focused unconnected choice context and ignores missing choices', () 
         onUpdateChoiceEdgeHints,
     };
     const root = render(React.createElement(EdgesPanel, { ...props, focusChoiceId: 'c1' }));
-    expect(root.findAllByType('div').some((div) => div.children.includes('(not connected)'))).toBe(
-        true,
-    );
-    root.findByProps({ role: 'switch' }).props.onChange({ target: { checked: false } });
+    expect(
+        getAllByTag(root, 'div').some((div) => directText(div).includes('(not connected)')),
+    ).toBe(true);
+    fireEvent.click(getByAttributes(root, { role: 'switch' }));
     expect(onUpdateChoiceEdgeHints).toHaveBeenCalledExactlyOnceWith('n1', 'c1', {
         showLabel: false,
     });
     act(() =>
-        renderer.update(
+        renderer.rerender(
             React.createElement(EdgesPanel, {
                 ...props,
                 selectedEdge: {
@@ -341,7 +351,7 @@ it('keeps a focused unconnected choice context and ignores missing choices', () 
             }),
         ),
     );
-    expect(root.findAllByType('input')).toHaveLength(0);
+    expect(getAllByTag(root, 'input')).toHaveLength(0);
 });
 
 it('accepts default toolbar entry IDs and inert dropdown entries without inventing callbacks', () => {
@@ -349,7 +359,9 @@ it('accepts default toolbar entry IDs and inert dropdown entries without inventi
         { kind: TOOLBAR_ITEM_KIND.DROPDOWN, label: 'Actions', entries: [{ label: 'Unavailable' }] },
     ];
     const root = render(React.createElement(ToolbarPanel, { items }));
-    expect(root.findByProps({ role: 'menuitem' }).props.onClick).toBeUndefined();
+    const entry = getByAttributes(root, { role: 'menuitem' });
+    expect(() => fireEvent.click(entry)).not.toThrow();
+    expect(entry.isConnected).toBe(true);
 });
 
 it('shows restoring status only for the selected snapshot', () => {
@@ -369,8 +381,9 @@ it('shows restoring status only for the selected snapshot', () => {
         }),
     );
     expect(
-        root.findAllByType('button').find((button) => button.children.includes('Restoring…'))!.props
-            .disabled,
+        getAllByTag(root, 'button')
+            .find((button) => directText(button).includes('Restoring…'))!
+            .hasAttribute('disabled'),
     ).toBe(true);
 });
 
@@ -387,10 +400,12 @@ it('shows publication state and disables per-node deletion while keeping content
     };
     const root = render(React.createElement(GraphEditorInfoPanel, info));
     expect(
-        root.findAllByType('span').some((span) => span.children.includes('Published (read-only)')),
+        getAllByTag(root, 'span').some((span) =>
+            directText(span).includes('Published (read-only)'),
+        ),
     ).toBe(true);
     act(() =>
-        renderer.update(
+        renderer.rerender(
             React.createElement(NodesPanel, {
                 tree: graph(),
                 nodeSearch: '',
@@ -404,7 +419,11 @@ it('shows publication state and disables per-node deletion while keeping content
             }),
         ),
     );
-    expect(renderer.root.findByProps({ 'aria-label': 'Delete node n1' }).props.disabled).toBe(true);
+    expect(
+        getByAttributes(renderer.container, { 'aria-label': 'Delete node n1' }).hasAttribute(
+            'disabled',
+        ),
+    ).toBe(true);
 });
 
 it('keeps choice focus styling and sentinel selection independent of optional labels', () => {
@@ -432,16 +451,16 @@ it('keeps choice focus styling and sentinel selection independent of optional la
             hideOutcomeField: false,
         }),
     );
-    const type = root.findByProps({ 'aria-label': 'Choice type for c1' });
-    type.props.onChange({ target: { value: '' } });
-    type.props.onChange({ target: { value: '__custom__' } });
+    const type = getByAttributes(root, { 'aria-label': 'Choice type for c1' });
+    fireEvent.change(type, { target: { value: '' } });
+    fireEvent.change(type, { target: { value: '__custom__' } });
     expect(onSetChoiceType).not.toHaveBeenCalled();
-    expect(root.findByProps({ id: 'choice-editor-n1-c1' }).props.className).toContain(
+    expect(getByAttributes(root, { id: 'choice-editor-n1-c1' }).getAttribute('class')).toContain(
         'graph-editor-list__item--selected',
     );
-    expect(root.findAllByType('option').some((option) => option.children.includes('prompt'))).toBe(
-        true,
-    );
+    expect(
+        getAllByTag(root, 'option').some((option) => directText(option).includes('prompt')),
+    ).toBe(true);
 });
 
 it('owns appearance disclosure and renders a safe empty state for dangling edges', () => {
@@ -453,11 +472,13 @@ it('owns appearance disclosure and renders a safe empty state for dangling edges
         renderAppearanceFields: () => React.createElement('span', null, 'Node fields'),
     };
     const root = render(React.createElement(EdgesPanel, props));
-    act(() => root.findByProps({ 'aria-expanded': true }).props.onClick());
-    expect(root.findByProps({ 'aria-expanded': false })).toBeDefined();
-    expect(root.findAll((node) => node.props['aria-hidden'] === true)).toHaveLength(1);
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-expanded': true })));
+    expect(getByAttributes(root, { 'aria-expanded': false })).toBeDefined();
+    expect(
+        filterElements(root, (node) => node.getAttribute('aria-hidden') === 'true'),
+    ).toHaveLength(1);
     act(() =>
-        renderer.update(
+        renderer.rerender(
             React.createElement(EdgesPanel, {
                 ...props,
                 selectedNode: null,
@@ -470,7 +491,7 @@ it('owns appearance disclosure and renders a safe empty state for dangling edges
             }),
         ),
     );
-    expect(root.findAllByType('em').map((em) => em.children.join(''))).toEqual([
+    expect(getAllByTag(root, 'em').map((em) => directText(em).join(''))).toEqual([
         'Select a node or edge to edit appearance.',
     ]);
 });
@@ -483,6 +504,16 @@ it('forwards edge routing choices as semantic patches', () => {
             onPatch,
         }),
     );
-    root.findByType('select').props.onChange({ target: { value: 'step' } });
+    fireEvent.change(getByTag(root, 'select'), { target: { value: 'step' } });
     expect(onPatch).toHaveBeenCalledExactlyOnceWith({ edgeType: 'step' });
 });
+
+import {
+    getByTag,
+    getAllByTag,
+    getByAttributes,
+    getAllByAttributes,
+    filterElements,
+    directText,
+    controlValue,
+} from '../domQueries';

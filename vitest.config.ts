@@ -8,7 +8,7 @@ export function createTestConfig(libraryTestsOnly = Boolean(process.env.LIBRARY_
     return defineConfig({
         oxc: { jsx: { runtime: "automatic", development: false } },
         resolve: {
-            dedupe: ["react", "react-dom", "react-test-renderer"],
+            dedupe: ["react", "react-dom"],
             alias: [
                 {
                     find: "reactflow/dist/style.css",

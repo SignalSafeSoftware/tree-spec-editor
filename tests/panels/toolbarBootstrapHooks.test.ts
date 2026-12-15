@@ -1,13 +1,14 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ToolbarPanel, { type ToolbarItem } from '../../src/panels/ToolbarPanel';
 
 import { collectBootstrapViolations } from '../bootstrapClassDenylist';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 describe('ToolbarPanel graph-editor hooks', () => {
-    let renderer: TestRenderer.ReactTestRenderer | null = null;
+    let renderer: RenderResult | null = null;
 
     afterEach(() => {
         renderer?.unmount();
@@ -27,23 +28,27 @@ describe('ToolbarPanel graph-editor hooks', () => {
         ];
 
         await act(async () => {
-            renderer = TestRenderer.create(React.createElement(ToolbarPanel, { items }));
+            renderer = renderDom(React.createElement(ToolbarPanel, { items }));
         });
 
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-toolbar'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-toolbar'),
             ).length,
         ).toBeGreaterThan(0);
         expect(
-            renderer!.root.findAll(
+            filterElements(
+                renderer!.container,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-btn--primary'),
+                    typeof node.getAttribute('class') === 'string' &&
+                    node.getAttribute('class').includes('graph-editor-btn--primary'),
             ).length,
         ).toBeGreaterThan(0);
     });
 });
+
+import { filterElements } from '../domQueries';

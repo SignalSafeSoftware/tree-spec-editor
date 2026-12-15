@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import InspectorPanel from '../../../src/panels/InspectorPanel';
 import type { EditorTree } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function createTree(): EditorTree {
     return {
@@ -26,7 +27,7 @@ function createTree(): EditorTree {
 }
 
 describe('InspectorPanel collapsible choices', () => {
-    let renderer: TestRenderer.ReactTestRenderer | null = null;
+    let renderer: RenderResult | null = null;
 
     afterEach(() => {
         renderer?.unmount();
@@ -36,7 +37,7 @@ describe('InspectorPanel collapsible choices', () => {
     async function render(collapsibleChoices?: boolean) {
         const tree = createTree();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree,
                     selectedNode: tree.nodes.start!,
@@ -52,8 +53,11 @@ describe('InspectorPanel collapsible choices', () => {
     }
 
     const toggles = () =>
-        renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props.className === 'graph-editor-choice-toggle',
+        filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('class') === 'graph-editor-choice-toggle',
         );
 
     it('renders no toggles by default', async () => {
@@ -64,31 +68,49 @@ describe('InspectorPanel collapsible choices', () => {
     it('starts collapsed, falls back to the choice id and opens one choice at a time', async () => {
         await render(true);
         const [first, second] = toggles();
-        expect(first?.findByType('span').props.title).toBe('Go forward');
-        expect(second?.findByType('span').props.title).toBe('stay');
-        expect(toggles().map((toggle) => toggle.props['aria-expanded'])).toEqual([false, false]);
+        expect(getByTag(first, 'span').getAttribute('title')).toBe('Go forward');
+        expect(getByTag(second, 'span').getAttribute('title')).toBe('stay');
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+            'false',
+            'false',
+        ]);
 
         await act(async () => {
-            first!.props.onClick();
+            fireEvent.click(first!);
         });
-        expect(toggles().map((toggle) => toggle.props['aria-expanded'])).toEqual([true, false]);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+            'true',
+            'false',
+        ]);
 
         await act(async () => {
-            toggles()[1]!.props.onClick();
+            fireEvent.click(toggles()[1]!);
         });
-        expect(toggles().map((toggle) => toggle.props['aria-expanded'])).toEqual([false, true]);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+            'false',
+            'true',
+        ]);
 
         await act(async () => {
-            toggles()[1]!.props.onClick();
+            fireEvent.click(toggles()[1]!);
         });
-        expect(toggles().map((toggle) => toggle.props['aria-expanded'])).toEqual([false, false]);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+            'false',
+            'false',
+        ]);
     });
 
     it('hides the card body while collapsed', async () => {
         await render(true);
-        const bodies = renderer!.root.findAll(
-            (node) => node.type === 'div' && typeof node.props.id === 'string' && node.props.id.startsWith('choice-editor-body-'),
+        const bodies = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.getAttribute('id') === 'string' &&
+                node.getAttribute('id').startsWith('choice-editor-body-'),
         );
-        expect(bodies.map((body) => body.props.hidden)).toEqual([true, true]);
+        expect(bodies.map((body) => body.hasAttribute('hidden'))).toEqual([true, true]);
     });
 });
+
+import { getByTag, filterElements } from '../../domQueries';

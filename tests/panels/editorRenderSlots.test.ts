@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +7,7 @@ import type { InspectorNodeRenderContext } from '../../src/panels/InspectorPanel
 import SelectedEdgePanel from '../../src/panels/SelectedEdgePanel';
 import type { EditorNode, EditorTree } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function createTree(): EditorTree {
     return {
@@ -29,7 +30,7 @@ function startNode(tree: EditorTree): EditorNode {
 }
 
 describe('editor render slots', () => {
-    let renderer: TestRenderer.ReactTestRenderer | null = null;
+    let renderer: RenderResult | null = null;
 
     afterEach(() => {
         renderer?.unmount();
@@ -37,20 +38,26 @@ describe('editor render slots', () => {
     });
 
     it('InspectorPanel renders prompt, node, and choice extension slots', async () => {
-        const promptSlot = vi.fn((ctx: InspectorNodeRenderContext) => React.createElement(
-            'button',
-            {
-                type: 'button',
-                'data-testid': 'prompt-field',
-                onClick: () => ctx.onUpdateNode({ prompt: 'Updated prompt' }),
-            },
-            ctx.node.prompt,
-        ));
-        const nodeSlot = vi.fn(() => React.createElement('div', { 'data-testid': 'extra-node' }, 'node slot'));
-        const choiceSlot = vi.fn(() => React.createElement('div', { 'data-testid': 'extra-choice' }, 'choice slot'));
+        const promptSlot = vi.fn((ctx: InspectorNodeRenderContext) =>
+            React.createElement(
+                'button',
+                {
+                    type: 'button',
+                    'data-testid': 'prompt-field',
+                    onClick: () => ctx.onUpdateNode({ prompt: 'Updated prompt' }),
+                },
+                ctx.node.prompt,
+            ),
+        );
+        const nodeSlot = vi.fn(() =>
+            React.createElement('div', { 'data-testid': 'extra-node' }, 'node slot'),
+        );
+        const choiceSlot = vi.fn(() =>
+            React.createElement('div', { 'data-testid': 'extra-choice' }, 'choice slot'),
+        );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(InspectorPanel, {
                     tree: createTree(),
                     selectedNode: startNode(createTree()),
@@ -65,10 +72,19 @@ describe('editor render slots', () => {
             );
         });
 
-        expect(renderer!.root.findByProps({ 'data-testid': 'prompt-field' })).toBeTruthy();
-        expect(renderer!.root.findByProps({ 'data-testid': 'extra-node' })).toBeTruthy();
-        expect(renderer!.root.findByProps({ 'data-testid': 'extra-choice' })).toBeTruthy();
-        expect(renderer!.root.findAll((node) => node.type === 'textarea')).toHaveLength(0);
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'prompt-field' }),
+        ).toBeTruthy();
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'extra-node' })).toBeTruthy();
+        expect(
+            getByAttributes(renderer!.container, { 'data-testid': 'extra-choice' }),
+        ).toBeTruthy();
+        expect(
+            filterElements(
+                renderer!.container,
+                (node) => node.tagName.toLowerCase() === 'textarea',
+            ),
+        ).toHaveLength(0);
         expect(promptSlot).toHaveBeenCalled();
         expect(nodeSlot).toHaveBeenCalled();
         expect(choiceSlot).toHaveBeenCalled();
@@ -86,7 +102,7 @@ describe('editor render slots', () => {
         const selectedEdge = createTree().transitions[0]!;
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(SelectedEdgePanel, {
                     selectedEdge,
                     onNodeSelect,
@@ -96,10 +112,12 @@ describe('editor render slots', () => {
         });
 
         expect(renderDetails).toHaveBeenCalled();
-        const button = renderer!.root.findByProps({ children: 'Custom edge' });
+        const button = getByTag(renderer!.container, 'button');
         await act(async () => {
-            button.props.onClick();
+            fireEvent.click(button);
         });
         expect(onNodeSelect).toHaveBeenCalledWith('start');
     });
 });
+
+import { getByTag, getByAttributes, filterElements } from '../domQueries';

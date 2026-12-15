@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AuditLogModal from '../../src/modals/AuditLogModal';
 import type { TreeSpecAuditEventItem } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function makeEvents(): TreeSpecAuditEventItem[] {
     return [
@@ -28,7 +29,7 @@ function makeEvents(): TreeSpecAuditEventItem[] {
     ];
 }
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -42,101 +43,99 @@ afterEach(() => {
 describe('AuditLogModal', () => {
     it('renders nothing when show is false', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: false,
                     loadingAudit: false,
                     auditEvents: makeEvents(),
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        expect(renderer!.toJSON()).toBeNull();
+        expect(renderer!.container.firstChild).toBeNull();
     });
 
     it('renders the loading state when loadingAudit is true', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: true,
                     auditEvents: [],
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        const loading = renderer!.root.findAll(
-            (n) =>
-                n.type === 'div' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Loading…')
+        const loading = filterElements(
+            renderer!.container,
+            (n) => n.tagName.toLowerCase() === 'div' && directText(n).includes('Loading…'),
         );
         expect(loading.length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the empty state when there are no events', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
                     auditEvents: [],
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        const ems = renderer!.root.findAll(
+        const ems = filterElements(
+            renderer!.container,
             (n) =>
-                n.type === 'em' &&
-                Array.isArray(n.children) &&
-                n.children.includes('No audit events yet.')
+                n.tagName.toLowerCase() === 'em' && directText(n).includes('No audit events yet.'),
         );
         expect(ems).toHaveLength(1);
     });
 
     it('renders one row per audit event with an action badge', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
                     auditEvents: makeEvents(),
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        const root = renderer!.root;
-        const items = root.findAll((n) => n.type === 'li');
+        const root = renderer!.container;
+        const items = filterElements(root, (n) => n.tagName.toLowerCase() === 'li');
         expect(items).toHaveLength(3);
-        const badges = root.findAll(
+        const badges = filterElements(
+            root,
             (n) =>
-                n.type === 'span' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('badge')
+                n.tagName.toLowerCase() === 'span' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('badge'),
         );
         expect(badges).toHaveLength(3);
-        const badgeTexts = badges.map((b) => (Array.isArray(b.children) ? b.children.join('') : ''));
+        const badgeTexts = badges.map((b) => directText(b).join(''));
         expect(badgeTexts).toEqual(expect.arrayContaining(['publish', 'clone', 'restore']));
     });
 
     it('renders actor for both numeric and string ids; omits actor row when undefined', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
                     auditEvents: makeEvents(),
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        const actors = renderer!.root.findAll(
+        const actors = filterElements(
+            renderer!.container,
             (n) =>
-                n.type === 'span' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-text--sm') &&
-                Array.isArray(n.children) &&
-                n.children.includes('Actor ID:')
+                n.tagName.toLowerCase() === 'span' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-text--sm') &&
+                directText(n).includes('Actor ID:'),
         );
         // Two of the three events have an actor; the third event omits the actor row.
         expect(actors).toHaveLength(2);
@@ -144,48 +143,49 @@ describe('AuditLogModal', () => {
 
     it('renders detail JSON for events that have a non-empty detail object', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
                     auditEvents: makeEvents(),
                     onClose: vi.fn(),
-                })
+                }),
             );
         });
-        const pres = renderer!.root.findAll((n) => n.type === 'pre');
+        const pres = filterElements(renderer!.container, (n) => n.tagName.toLowerCase() === 'pre');
         // Only the first event has detail; the other two have no detail key or it's missing.
         expect(pres).toHaveLength(1);
-        expect(JSON.stringify(pres[0].children)).toContain('first release');
+        expect(JSON.stringify(directText(pres[0]))).toContain('first release');
     });
 
     it('fires onClose when the Close button is clicked', async () => {
         const onClose = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
                     auditEvents: [],
                     onClose,
-                })
+                }),
             );
         });
-        const closeButton = renderer!.root.find(
+        const closeButton = getMatchingElement(
+            renderer!.container,
             (n) =>
-                n.type === 'button' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-btn--neutral')
+                n.tagName.toLowerCase() === 'button' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-btn--neutral'),
         );
         await act(async () => {
-            closeButton.props.onClick();
+            fireEvent.click(closeButton);
         });
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('honors title, subtitle, and actorLabel overrides', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(AuditLogModal, {
                     show: true,
                     loadingAudit: false,
@@ -194,30 +194,28 @@ describe('AuditLogModal', () => {
                     title: 'Activity',
                     subtitle: 'All actions on this tree.',
                     actorLabel: 'By:',
-                })
+                }),
             );
         });
-        const root = renderer!.root;
-        const titles = root.findAll(
-            (n) =>
-                n.type === 'h2' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Activity')
+        const root = renderer!.container;
+        const titles = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'h2' && directText(n).includes('Activity'),
         );
         expect(titles).toHaveLength(1);
-        const subs = root.findAll(
+        const subs = filterElements(
+            root,
             (n) =>
-                n.type === 'p' &&
-                Array.isArray(n.children) &&
-                n.children.includes('All actions on this tree.')
+                n.tagName.toLowerCase() === 'p' &&
+                directText(n).includes('All actions on this tree.'),
         );
         expect(subs).toHaveLength(1);
-        const by = root.findAll(
-            (n) =>
-                n.type === 'span' &&
-                Array.isArray(n.children) &&
-                n.children.includes('By:')
+        const by = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'span' && directText(n).includes('By:'),
         );
         expect(by).toHaveLength(2);
     });
 });
+
+import { getMatchingElement, filterElements, directText } from '../domQueries';

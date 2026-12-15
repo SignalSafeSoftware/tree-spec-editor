@@ -1,76 +1,99 @@
-import { createElement } from 'react';
+// @vitest-environment jsdom
+import { version } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TestRenderer, act } from '../tests/reactTestRenderer';
-// Vitest replaces CSS modules with empty values; keep URL semantics explicit.
-vi.mock('./node_modules/bootswatch/dist/sandstone/bootstrap.min.css?url', () => ({ default: '/sandstone.css' }));
-vi.mock('./node_modules/bootswatch/dist/darkly/bootstrap.min.css?url', () => ({ default: '/darkly.css' }));
+import { act, fireEvent, renderHook } from '@testing-library/react';
+vi.mock('./node_modules/bootswatch/dist/sandstone/bootstrap.min.css?url', () => ({
+    default: '/sandstone.css',
+}));
+vi.mock('./node_modules/bootswatch/dist/darkly/bootstrap.min.css?url', () => ({
+    default: '/darkly.css',
+}));
 vi.mock('./node_modules/bootswatch/dist/slate/bootstrap.min.css?url', () => ({ default: '' }));
 vi.mock('bootstrap/dist/css/bootstrap.min.css?url', () => ({ default: '/bootstrap.css' }));
 import { useShowcaseTheme } from './useShowcaseTheme';
-
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    document.head.querySelectorAll('link[data-workspace-theme]').forEach((link) => link.remove());
+});
+function currentStylesheet() {
+    const link = document.head.querySelector('link[data-workspace-theme]');
+    if (!(link instanceof HTMLLinkElement)) throw new Error('Missing showcase stylesheet');
+    return link;
+}
 describe('demonstration theme lifecycle', () => {
     it('rejects a theme whose bundled URL is unavailable before inserting an invalid stylesheet', () => {
-        const insertBefore = vi.fn();
-        vi.stubGlobal('document', {
-            documentElement: { dataset: {}, style: { colorScheme: '' } },
-            createElement: () => ({ dataset: {}, remove: vi.fn() }),
-            head: { insertBefore, querySelector: () => null },
-        });
-        let current: ReturnType<typeof useShowcaseTheme>;
-        function Probe() { current = useShowcaseTheme(); return null; }
-        let renderer: ReturnType<typeof TestRenderer.create>;
-        act(() => { renderer = TestRenderer.create(createElement(Probe)); });
-        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { result } = renderHook(useShowcaseTheme);
+        const original = currentStylesheet();
+        const insert = vi.spyOn(document.head, 'insertBefore');
+        const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const expectedFailure = (event: ErrorEvent) => {
+            expect(event.error).toBeInstanceOf(Error);
+            expect(event.error.message).toBe('Missing bundled workspace theme: Slate');
+            event.preventDefault();
+        };
+        window.addEventListener('error', expectedFailure);
         try {
-            expect(() => act(() => current!.site.onThemeChange('Slate'))).toThrow('Missing bundled workspace theme: Slate');
-            expect(insertBefore).toHaveBeenCalledOnce();
+            expect(() => act(() => result.current.site.onThemeChange('Slate'))).toThrow(
+                'Missing bundled workspace theme: Slate',
+            );
+            expect(insert).not.toHaveBeenCalled();
+            expect(document.head.querySelector('link[data-workspace-theme="Slate"]')).toBeNull();
+            expect(original.isConnected).toBe(false);
+            if (version.startsWith('19.')) expect(reported).not.toHaveBeenCalled();
+            else {
+                expect(reported).toHaveBeenCalled();
+                for (const [diagnostic] of reported.mock.calls)
+                    expect(String(diagnostic)).toContain('TestComponent');
+            }
         } finally {
-            errors.mockRestore();
-            act(() => renderer!.unmount());
+            window.removeEventListener('error', expectedFailure);
+            reported.mockRestore();
         }
     });
-    it.each([undefined, 'previous', ''])('restores host theme %s after preferences and load recovery', (previous) => {
-        const dataset: DOMStringMap = {};
-        if (previous !== undefined) dataset.bsTheme = previous;
-        const root = { dataset, style: { colorScheme: 'original' } };
-        const links: Array<{ rel: string; href: string; dataset: Record<string, string>; onload: (() => void) | null; onerror: (() => void) | null; remove: ReturnType<typeof vi.fn> }> = [];
-        vi.stubGlobal('document', {
-            documentElement: root,
-            createElement: () => {
-                const link = { rel: '', href: '', dataset: {}, onload: null, onerror: null, remove: vi.fn() };
-                links.push(link);
-                return link;
-            },
-            head: { insertBefore: vi.fn(), querySelector: () => null },
-        });
-        let current: ReturnType<typeof useShowcaseTheme>;
-        function Probe() { current = useShowcaseTheme(); return null; }
-        let renderer: ReturnType<typeof TestRenderer.create>;
-        act(() => { renderer = TestRenderer.create(createElement(Probe)); });
-        expect(current!.ready).toBe(false);
-        expect(links[0]!.href).toContain('sandstone');
-        act(() => links[0]!.onload!());
-        expect(current!.ready).toBe(true);
-        act(() => current!.site.onThemeChange('Bootstrap'));
-        expect(links[1]!.href).toContain('bootstrap');
-        act(() => links[1]!.onerror!());
-        expect(current!.error).toContain('could not be loaded');
-        act(() => current!.site.onThemeChange('Darkly'));
-        act(() => links[2]!.onload!());
-        expect(current!.error).toBe('');
-        expect(links[0]!.remove).toHaveBeenCalled();
-        act(() => current!.site.onThemeChange('not-a-theme'));
-        expect(links).toHaveLength(3);
-        expect(root.dataset.bsTheme).toBe('light');
-        act(() => current!.site.onModeChange('dark'));
-        expect(root.dataset.bsTheme).toBe('dark');
-        expect(root.style.colorScheme).toBe(current!.colorScheme);
-        act(() => renderer!.unmount());
-        expect(links[2]!.remove).toHaveBeenCalled();
-        expect(links[2]!.onload).toBeNull();
-        expect(root.style.colorScheme).toBe('original');
-        expect(root.dataset.bsTheme).toBe(previous);
-        expect(Object.hasOwn(root.dataset, 'bsTheme')).toBe(previous !== undefined);
-    });
+    it.each([undefined, 'previous', ''])(
+        'restores host theme %s after preferences and load recovery',
+        (previous) => {
+            const root = document.documentElement;
+            if (previous === undefined) delete root.dataset.bsTheme;
+            else root.dataset.bsTheme = previous;
+            root.style.colorScheme = 'original';
+            const { result, unmount } = renderHook(useShowcaseTheme);
+            expect(result.current.ready).toBe(false);
+            const sandstone = currentStylesheet();
+            expect(sandstone.href).toContain('sandstone');
+            act(() => {
+                fireEvent.load(sandstone);
+            });
+            expect(result.current.ready).toBe(true);
+            act(() => result.current.site.onThemeChange('Bootstrap'));
+            const bootstrap = currentStylesheet();
+            expect(bootstrap.href).toContain('bootstrap');
+            act(() => {
+                fireEvent.error(bootstrap);
+            });
+            expect(result.current.error).toContain('could not be loaded');
+            expect(bootstrap.isConnected).toBe(false);
+            act(() => result.current.site.onThemeChange('Darkly'));
+            const darkly = Array.from(
+                document.head.querySelectorAll('link[data-workspace-theme]'),
+            ).find((link) => link.getAttribute('data-workspace-theme') === 'Darkly');
+            if (!darkly) throw new Error('Missing Darkly stylesheet');
+            act(() => {
+                fireEvent.load(darkly);
+            });
+            expect(result.current.error).toBe('');
+            expect(sandstone.isConnected).toBe(false);
+            act(() => result.current.site.onThemeChange('not-a-theme'));
+            expect(document.head.querySelectorAll('link[data-workspace-theme]')).toHaveLength(1);
+            expect(root.dataset.bsTheme).toBe('light');
+            act(() => result.current.site.onModeChange('dark'));
+            expect(root.dataset.bsTheme).toBe('dark');
+            expect(root.style.colorScheme).toBe(result.current.colorScheme);
+            unmount();
+            expect(darkly.isConnected).toBe(false);
+            expect(darkly.onload).toBeNull();
+            expect(root.style.colorScheme).toBe('original');
+            expect(root.dataset.bsTheme).toBe(previous);
+            expect(Object.hasOwn(root.dataset, 'bsTheme')).toBe(previous !== undefined);
+        },
+    );
 });

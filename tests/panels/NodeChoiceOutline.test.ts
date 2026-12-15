@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import NodeChoiceOutline, { type NodeChoiceOutlineProps } from '../../src/panels/NodeChoiceOutline';
-import { TestRenderer, act } from '../reactTestRenderer';
-let renderer: TestRenderer.ReactTestRenderer | undefined;
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
+let renderer: RenderResult | undefined;
 const node = {
     id: 'question',
     type: 'prompt',
@@ -22,10 +23,10 @@ function mount(patch: Partial<NodeChoiceOutlineProps> = {}) {
         ...patch,
     };
     act(() => {
-        renderer = TestRenderer.create(React.createElement(NodeChoiceOutline, props));
+        renderer = renderDom(React.createElement(NodeChoiceOutline, props));
     });
     if (!renderer) throw new Error('Not mounted');
-    return { root: renderer.root, props };
+    return { root: renderer.container, props };
 }
 afterEach(() => {
     act(() => renderer?.unmount());
@@ -34,24 +35,26 @@ afterEach(() => {
 it('expands nodes and selects child choices using their full label or key', () => {
     const select = vi.fn();
     const { root, props } = mount({ onSelectChoice: select });
-    expect(root.findByType('ul').props.hidden).toBe(true);
-    act(() => root.findByProps({ 'aria-label': 'Expand node question' }).props.onClick());
-    expect(root.findByType('ul').props.hidden).toBe(false);
-    act(() => root.findByProps({ title: 'a' }).props.onClick());
+    expect(getByTag(root, 'ul').hasAttribute('hidden')).toBe(true);
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Expand node question' })));
+    expect(getByTag(root, 'ul').hasAttribute('hidden')).toBe(false);
+    act(() => fireEvent.click(getByAttributes(root, { title: 'a' })));
     expect(select).toHaveBeenCalledWith('a');
     expect(
-        root.findByProps({ title: 'b' }).children.filter((child) => typeof child === 'string'),
+        directText(getByAttributes(root, { title: 'b' })).filter(
+            (child) => typeof child === 'string',
+        ),
     ).toEqual(['b']);
-    act(() => root.findByProps({ title: 'question' }).props.onClick());
+    act(() => fireEvent.click(getByAttributes(root, { title: 'question' })));
     expect(props.onSelectNode).toHaveBeenCalledOnce();
-    act(() => root.findByProps({ 'aria-label': 'Collapse node question' }).props.onClick());
-    expect(root.findByType('ul').props.hidden).toBe(true);
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Collapse node question' })));
+    expect(getByTag(root, 'ul').hasAttribute('hidden')).toBe(true);
 });
 it('shows active actions and keeps read-only controls disabled without disabling selection', () => {
     const add = vi.fn(),
         remove = vi.fn(),
         duplicate = vi.fn();
-    const { root } = mount({
+    const { root, props } = mount({
         active: true,
         focusChoiceId: null,
         onAddChoice: add,
@@ -59,23 +62,46 @@ it('shows active actions and keeps read-only controls disabled without disabling
         onDuplicateNode: duplicate,
         readOnly: true,
     });
-    expect(root.findByProps({ title: 'a' }).props['aria-current']).toBeUndefined();
-    expect(root.findByProps({ title: 'question' }).props['aria-current']).toBe('true');
-    expect(root.findByProps({ 'aria-label': 'Add choice to question' }).props.disabled).toBe(true);
-    expect(root.findByProps({ 'aria-label': 'Delete node question' }).props.disabled).toBe(true);
-    act(() => root.findByProps({ 'aria-label': 'Add choice to question' }).props.onClick());
+    expect(getByAttributes(root, { title: 'a' }).getAttribute('aria-current')).toBeNull();
+    expect(getByAttributes(root, { title: 'question' }).getAttribute('aria-current')).toBe('true');
+    expect(
+        getByAttributes(root, { 'aria-label': 'Add choice to question' }).hasAttribute('disabled'),
+    ).toBe(true);
+    expect(
+        getByAttributes(root, { 'aria-label': 'Delete node question' }).hasAttribute('disabled'),
+    ).toBe(true);
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Add choice to question' })));
+    expect(add).not.toHaveBeenCalled();
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Delete node question' })));
+    expect(remove).not.toHaveBeenCalled();
+    expect(
+        getByAttributes(root, { 'aria-label': 'Duplicate node question' }).hasAttribute('disabled'),
+    ).toBe(true);
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Duplicate node question' })));
+    expect(duplicate).not.toHaveBeenCalled();
+    act(() => fireEvent.click(getByAttributes(root, { title: 'question' })));
+    expect(props.onSelectNode).toHaveBeenCalledOnce();
+    act(() =>
+        renderer?.rerender(React.createElement(NodeChoiceOutline, { ...props, readOnly: false })),
+    );
+    for (const label of [
+        'Add choice to question',
+        'Delete node question',
+        'Duplicate node question',
+    ]) {
+        fireEvent.click(getByAttributes(root, { 'aria-label': label }));
+    }
     expect(add).toHaveBeenCalledOnce();
-    act(() => root.findByProps({ 'aria-label': 'Delete node question' }).props.onClick());
     expect(remove).toHaveBeenCalledOnce();
-    expect(root.findByProps({ 'aria-label': 'Duplicate node question' }).props.disabled).toBe(true);
-    act(() => root.findByProps({ 'aria-label': 'Duplicate node question' }).props.onClick());
     expect(duplicate).toHaveBeenCalledOnce();
 });
 it('keeps search results expanded and tolerates omitted actions and selection handlers', () => {
     const { root } = mount({ active: true, searching: true, node: { ...node, type: 'legacy' } });
-    expect(root.findByProps({ title: 'question' }).props['aria-current']).toBe('true');
-    expect(root.findAllByProps({ 'aria-label': 'Prompt' })).toHaveLength(0);
-    act(() => root.findByProps({ title: 'a' }).props.onClick());
-    act(() => root.findByProps({ 'aria-label': 'Collapse node question' }).props.onClick());
-    expect(root.findByType('ul').props.hidden).toBe(false);
+    expect(getByAttributes(root, { title: 'question' }).getAttribute('aria-current')).toBe('true');
+    expect(getAllByAttributes(root, { 'aria-label': 'Prompt' })).toHaveLength(0);
+    act(() => fireEvent.click(getByAttributes(root, { title: 'a' })));
+    act(() => fireEvent.click(getByAttributes(root, { 'aria-label': 'Collapse node question' })));
+    expect(getByTag(root, 'ul').hasAttribute('hidden')).toBe(false);
 });
+
+import { getByTag, getByAttributes, getAllByAttributes, directText } from '../domQueries';

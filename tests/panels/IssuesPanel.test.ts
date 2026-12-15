@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IssuesPanel from '../../src/panels/IssuesPanel';
 import type { EditorTree } from '@signalsafe/tree-spec-editor-core';
 import type { TreeSpecIssue } from '@signalsafe/tree-spec';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function createIssues(): TreeSpecIssue[] {
     return [
@@ -37,17 +38,18 @@ function createIssuesTree(): EditorTree {
     };
 }
 
-function findIssueButtons(root: TestRenderer.ReactTestInstance) {
-    return root.findAll(
+function findIssueButtons(root: HTMLElement) {
+    return filterElements(
+        root,
         (node) =>
-            node.type === 'button' &&
-            typeof node.props.className === 'string' &&
-            node.props.className.includes('graph-editor-list__item') &&
-            node.props.className.includes('graph-editor-list__item--button'),
+            node.tagName.toLowerCase() === 'button' &&
+            typeof node.getAttribute('class') === 'string' &&
+            node.getAttribute('class').includes('graph-editor-list__item') &&
+            node.getAttribute('class').includes('graph-editor-list__item--button'),
     );
 }
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -61,34 +63,34 @@ afterEach(() => {
 describe('IssuesPanel', () => {
     it('renders the empty state when there are no issues', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: [],
                     lastValidatedAt: null,
                     issueSearch: '',
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const emptyNodes = root.findAll(
-            (node) => node.type === 'em' && Array.isArray(node.children) && node.children.includes('No issues')
+        const root = renderer!.container;
+        const emptyNodes = filterElements(
+            root,
+            (node) => node.tagName.toLowerCase() === 'em' && directText(node).includes('No issues'),
         );
         expect(emptyNodes).toHaveLength(1);
-        const notValidatedNodes = root.findAll(
+        const notValidatedNodes = filterElements(
+            root,
             (node) =>
-                node.type === 'span' &&
-                Array.isArray(node.children) &&
-                node.children.includes('Not validated')
+                node.tagName.toLowerCase() === 'span' && directText(node).includes('Not validated'),
         );
         expect(notValidatedNodes).toHaveLength(1);
     });
 
     it('renders one entry per issue with the matching severity badge', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     lastValidatedAt: '2024-01-02T03:04:05Z',
@@ -96,28 +98,29 @@ describe('IssuesPanel', () => {
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
                     formatTimestamp: () => 'FORMATTED',
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const badges = root.findAll(
+        const root = renderer!.container;
+        const badges = filterElements(
+            root,
             (node) =>
-                node.type === 'span' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-badge') &&
-                node.props.className.includes('graph-editor-flex-shrink-0')
+                node.tagName.toLowerCase() === 'span' &&
+                typeof node.getAttribute('class') === 'string' &&
+                node.getAttribute('class').includes('graph-editor-badge') &&
+                node.getAttribute('class').includes('graph-editor-flex-shrink-0'),
         );
-        const badgeClassNames = badges.map((b) => String(b.props.className));
+        const badgeClassNames = badges.map((b) => String(b.getAttribute('class')));
         expect(badgeClassNames.some((c) => c.includes('graph-editor-badge--error'))).toBe(true);
         expect(badgeClassNames.some((c) => c.includes('graph-editor-badge--warning'))).toBe(true);
         expect(badgeClassNames.some((c) => c.includes('graph-editor-badge--info'))).toBe(true);
 
-        const validated = root.findAll(
+        const validated = filterElements(
+            root,
             (node) =>
-                node.type === 'span' &&
-                Array.isArray(node.children) &&
-                node.children.includes('Validated FORMATTED')
+                node.tagName.toLowerCase() === 'span' &&
+                directText(node).includes('Validated FORMATTED'),
         );
         expect(validated).toHaveLength(1);
     });
@@ -126,24 +129,25 @@ describe('IssuesPanel', () => {
         const formatted = new Date('2024-01-02T03:04:05Z').toLocaleString();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     lastValidatedAt: '2024-01-02T03:04:05Z',
                     issueSearch: '',
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
-                })
+                }),
             );
         });
 
-        const validated = renderer!.root.findAll(
+        const validated = filterElements(
+            renderer!.container,
             (node) =>
-                node.type === 'span' &&
-                Array.isArray(node.children) &&
-                node.children.some(
-                    (child) => typeof child === 'string' && child.includes(`Validated ${formatted}`)
-                )
+                node.tagName.toLowerCase() === 'span' &&
+                directText(node).some(
+                    (child) =>
+                        typeof child === 'string' && child.includes(`Validated ${formatted}`),
+                ),
         );
         expect(validated).toHaveLength(1);
     });
@@ -153,22 +157,22 @@ describe('IssuesPanel', () => {
         const issues = createIssues();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues,
                     lastValidatedAt: null,
                     issueSearch: '',
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue,
-                })
+                }),
             );
         });
 
-        const issueRows = findIssueButtons(renderer!.root);
+        const issueRows = findIssueButtons(renderer!.container);
         expect(issueRows).toHaveLength(issues.length);
 
         await act(async () => {
-            issueRows[0].props.onClick();
+            fireEvent.click(issueRows[0]);
         });
 
         expect(onSelectIssue).toHaveBeenCalledTimes(1);
@@ -178,7 +182,7 @@ describe('IssuesPanel', () => {
     it('highlights the selected issue with graph-editor-list__item--selected', async () => {
         const issues = createIssues();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues,
                     tree: createIssuesTree(),
@@ -192,16 +196,16 @@ describe('IssuesPanel', () => {
             );
         });
 
-        const rows = findIssueButtons(renderer!.root);
+        const rows = findIssueButtons(renderer!.container);
         const selected = rows.filter((row) =>
-            String(row.props.className).includes('graph-editor-list__item--selected'),
+            String(row.getAttribute('class')).includes('graph-editor-list__item--selected'),
         );
         expect(selected).toHaveLength(1);
     });
 
     it('row header tooltip includes node id and resolved type when tree is passed', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     tree: createIssuesTree(),
@@ -209,18 +213,17 @@ describe('IssuesPanel', () => {
                     issueSearch: '',
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
-                })
+                }),
             );
         });
 
-        const titles = renderer!.root
-            .findAll(
-                (n) =>
-                    n.type === 'div' &&
-                    typeof n.props.title === 'string' &&
-                    n.props.title.includes(', ')
-            )
-            .map((n) => String(n.props.title));
+        const titles = filterElements(
+            renderer!.container,
+            (n) =>
+                n.tagName.toLowerCase() === 'div' &&
+                typeof n.getAttribute('title') === 'string' &&
+                n.getAttribute('title').includes(', '),
+        ).map((n) => String(n.getAttribute('title')));
         expect(titles).toContain('start, prompt');
         expect(titles).toContain('review, email');
         expect(titles).toContain('—, —');
@@ -228,7 +231,7 @@ describe('IssuesPanel', () => {
 
     it('hides the validation summary in the header when showValidationSummaryInHeader is false', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: [],
                     lastValidatedAt: null,
@@ -236,16 +239,15 @@ describe('IssuesPanel', () => {
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
                     showValidationSummaryInHeader: false,
-                })
+                }),
             );
         });
 
-        const root = renderer!.root;
-        const notValidatedNodes = root.findAll(
+        const root = renderer!.container;
+        const notValidatedNodes = filterElements(
+            root,
             (node) =>
-                node.type === 'span' &&
-                Array.isArray(node.children) &&
-                node.children.includes('Not validated')
+                node.tagName.toLowerCase() === 'span' && directText(node).includes('Not validated'),
         );
         expect(notValidatedNodes).toHaveLength(0);
     });
@@ -257,24 +259,24 @@ describe('IssuesPanel', () => {
         ];
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: duplicates,
                     lastValidatedAt: null,
                     issueSearch: '',
                     onIssueSearchChange: vi.fn(),
                     onSelectIssue: vi.fn(),
-                })
+                }),
             );
         });
 
-        const issueRows = findIssueButtons(renderer!.root);
+        const issueRows = findIssueButtons(renderer!.container);
         expect(issueRows).toHaveLength(2);
     });
 
     it('filters issues by search text (message, node id, severity, type)', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     tree: createIssuesTree(),
@@ -286,13 +288,13 @@ describe('IssuesPanel', () => {
             );
         });
 
-        const issueRows = findIssueButtons(renderer!.root);
+        const issueRows = findIssueButtons(renderer!.container);
         expect(issueRows).toHaveLength(1);
     });
 
     it('shows no matching state when the search matches nothing', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(IssuesPanel, {
                     issues: createIssues(),
                     tree: createIssuesTree(),
@@ -304,9 +306,14 @@ describe('IssuesPanel', () => {
             );
         });
 
-        const empty = renderer!.root.findAll(
-            (node) => node.type === 'em' && Array.isArray(node.children) && node.children.includes('No matching issues.'),
+        const empty = filterElements(
+            renderer!.container,
+            (node) =>
+                node.tagName.toLowerCase() === 'em' &&
+                directText(node).includes('No matching issues.'),
         );
         expect(empty).toHaveLength(1);
     });
 });
+
+import { filterElements, directText } from '../domQueries';

@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PanelHeaderCollapseCarets from '../../src/lib/PanelHeaderCollapseCarets';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -19,28 +20,33 @@ describe('PanelHeaderCollapseCarets', () => {
     it('renders caret-up when expanded and toggles on click', async () => {
         const onToggle = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(PanelHeaderCollapseCarets, { expanded: true, onToggle }),
             );
         });
 
-        const button = renderer!.root.findByType('button');
-        expect(button.children).toContain('▲');
+        const button = getByTag(renderer!.container, 'button');
+        expect(directText(button)).toContain('▲');
 
         await act(async () => {
-            button.props.onClick({ preventDefault: vi.fn(), stopPropagation: vi.fn() });
+            fireEvent.click(button, { preventDefault: vi.fn(), stopPropagation: vi.fn() });
         });
         expect(onToggle).toHaveBeenCalledTimes(1);
     });
 
     it('renders caret-down when collapsed', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
-                React.createElement(PanelHeaderCollapseCarets, { expanded: false, onToggle: vi.fn() }),
+            renderer = renderDom(
+                React.createElement(PanelHeaderCollapseCarets, {
+                    expanded: false,
+                    onToggle: vi.fn(),
+                }),
             );
         });
 
-        const button = renderer!.root.findByType('button');
-        expect(button.children).toContain('▼');
+        const button = getByTag(renderer!.container, 'button');
+        expect(directText(button)).toContain('▼');
     });
 });
+
+import { getByTag, directText } from '../domQueries';

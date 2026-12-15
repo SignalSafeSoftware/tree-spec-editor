@@ -1,26 +1,34 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DraftHistoryModal from '../../src/modals/DraftHistoryModal';
 import type { EditorTree, TreeSpecSnapshotItem } from '@signalsafe/tree-spec-editor-core';
 
-import { TestRenderer, act } from '../reactTestRenderer';
+import { render as renderDom, act, fireEvent, type RenderResult } from '@testing-library/react';
 
 function makeTree(): EditorTree {
     return {
         start_node: 'a',
-        nodes: { a: { id: 'a', type: 'prompt', prompt: 'p', choices: [], position: { x: 0, y: 0 } } },
+        nodes: {
+            a: { id: 'a', type: 'prompt', prompt: 'p', choices: [], position: { x: 0, y: 0 } },
+        },
         transitions: [],
     };
 }
 
 function makeSnapshots(): TreeSpecSnapshotItem[] {
     return [
-        { id: 'snap-1', created_on: '2026-01-01T00:00:00Z', label: 'before publish', spec_hash: 'abcdef1234567890' },
+        {
+            id: 'snap-1',
+            created_on: '2026-01-01T00:00:00Z',
+            label: 'before publish',
+            spec_hash: 'abcdef1234567890',
+        },
         { id: 'snap-2', created_on: '2026-01-02T00:00:00Z' },
     ];
 }
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     renderer = null;
@@ -34,7 +42,7 @@ afterEach(() => {
 describe('DraftHistoryModal', () => {
     it('renders nothing when show is false', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: false,
                     loadingSnapshots: false,
@@ -45,15 +53,15 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        expect(renderer!.toJSON()).toBeNull();
+        expect(renderer!.container.firstChild).toBeNull();
     });
 
     it('renders the loading state when loadingSnapshots is true', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: true,
@@ -64,21 +72,19 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        const loading = renderer!.root.findAll(
-            (n) =>
-                n.type === 'div' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Loading…')
+        const loading = filterElements(
+            renderer!.container,
+            (n) => n.tagName.toLowerCase() === 'div' && directText(n).includes('Loading…'),
         );
         expect(loading.length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the empty-state when there are no snapshots', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -89,21 +95,21 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        const ems = renderer!.root.findAll(
+        const ems = filterElements(
+            renderer!.container,
             (n) =>
-                n.type === 'em' &&
-                Array.isArray(n.children) &&
-                n.children.includes('No snapshots yet. Create one to save the current draft.')
+                n.tagName.toLowerCase() === 'em' &&
+                directText(n).includes('No snapshots yet. Create one to save the current draft.'),
         );
         expect(ems).toHaveLength(1);
     });
 
     it('renders one row per snapshot with Restore buttons', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -114,16 +120,17 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        const root = renderer!.root;
-        expect(root.findAll((n) => n.type === 'li')).toHaveLength(2);
-        const restoreButtons = root.findAll(
+        const root = renderer!.container;
+        expect(filterElements(root, (n) => n.tagName.toLowerCase() === 'li')).toHaveLength(2);
+        const restoreButtons = filterElements(
+            root,
             (n) =>
-                n.type === 'button' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-btn--warning')
+                n.tagName.toLowerCase() === 'button' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-btn--warning'),
         );
         expect(restoreButtons).toHaveLength(2);
     });
@@ -131,7 +138,7 @@ describe('DraftHistoryModal', () => {
     it('fires onRestoreSnapshot with the snapshot id when Restore is clicked', async () => {
         const onRestoreSnapshot = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -142,17 +149,18 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot,
-                })
+                }),
             );
         });
-        const restoreButtons = renderer!.root.findAll(
+        const restoreButtons = filterElements(
+            renderer!.container,
             (n) =>
-                n.type === 'button' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-btn--warning')
+                n.tagName.toLowerCase() === 'button' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-btn--warning'),
         );
         await act(async () => {
-            restoreButtons[0].props.onClick();
+            fireEvent.click(restoreButtons[0]);
         });
         expect(onRestoreSnapshot).toHaveBeenCalledWith('snap-1');
     });
@@ -160,7 +168,7 @@ describe('DraftHistoryModal', () => {
     it('fires onCreateSnapshot when Create snapshot is clicked', async () => {
         const onCreateSnapshot = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -171,24 +179,25 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot,
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        const createButton = renderer!.root.find(
+        const createButton = getMatchingElement(
+            renderer!.container,
             (n) =>
-                n.type === 'button' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-btn--primary')
+                n.tagName.toLowerCase() === 'button' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-btn--primary'),
         );
         await act(async () => {
-            createButton.props.onClick();
+            fireEvent.click(createButton);
         });
         expect(onCreateSnapshot).toHaveBeenCalledTimes(1);
     });
 
     it('disables Create snapshot when tree is null or creatingSnapshot is true', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -199,22 +208,23 @@ describe('DraftHistoryModal', () => {
                     onClose: vi.fn(),
                     onCreateSnapshot: vi.fn(),
                     onRestoreSnapshot: vi.fn(),
-                })
+                }),
             );
         });
-        const createButton = renderer!.root.find(
+        const createButton = getMatchingElement(
+            renderer!.container,
             (n) =>
-                n.type === 'button' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-btn--primary')
+                n.tagName.toLowerCase() === 'button' &&
+                typeof n.getAttribute('class') === 'string' &&
+                n.getAttribute('class').includes('graph-editor-btn--primary'),
         );
-        expect(createButton.props.disabled).toBe(true);
-        expect(JSON.stringify(createButton.children)).toContain('Creating');
+        expect(createButton.hasAttribute('disabled')).toBe(true);
+        expect(JSON.stringify(directText(createButton))).toContain('Creating');
     });
 
     it('honors title, subtitle, emptyStateText, and restoreLabel overrides', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = renderDom(
                 React.createElement(DraftHistoryModal, {
                     show: true,
                     loadingSnapshots: false,
@@ -228,30 +238,26 @@ describe('DraftHistoryModal', () => {
                     title: 'Custom snapshots',
                     subtitle: 'Custom subtitle.',
                     emptyStateText: 'Nothing here yet.',
-                })
+                }),
             );
         });
-        const root = renderer!.root;
-        const titles = root.findAll(
-            (n) =>
-                n.type === 'h2' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Custom snapshots')
+        const root = renderer!.container;
+        const titles = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'h2' && directText(n).includes('Custom snapshots'),
         );
         expect(titles).toHaveLength(1);
-        const subs = root.findAll(
-            (n) =>
-                n.type === 'p' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Custom subtitle.')
+        const subs = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'p' && directText(n).includes('Custom subtitle.'),
         );
         expect(subs).toHaveLength(1);
-        const empties = root.findAll(
-            (n) =>
-                n.type === 'em' &&
-                Array.isArray(n.children) &&
-                n.children.includes('Nothing here yet.')
+        const empties = filterElements(
+            root,
+            (n) => n.tagName.toLowerCase() === 'em' && directText(n).includes('Nothing here yet.'),
         );
         expect(empties).toHaveLength(1);
     });
 });
+
+import { getMatchingElement, filterElements, directText } from '../domQueries';
