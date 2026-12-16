@@ -75,7 +75,7 @@
     "dependencies": {
         "@signalsafe/tree-spec": "^0.4.7",
         "@signalsafe/tree-spec-editor-core": "^0.2.8",
-        "@signalsafe/tree-spec-editor-react": "^0.4.0"
+        "@signalsafe/tree-spec-editor-react": "^0.4.1"
     },
     "peerDependencies": {
         "react": "^18.0.0 || ^19.3.1",
@@ -83,19 +83,19 @@
         "@xyflow/react": "^13.1.0"
     },
     "devDependencies": {
-        "@types/react": "19.3.3",
+        "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "typescript": "^7.0.2",
         "@vitest/coverage-v8": "5.1.2",
         "vitest": "5.1.2",
-        "vite": "8.4.2",
+        "vite": "8.4.4",
         "vitest-fail-on-console": "0.10.1",
         "@testing-library/react": "16.3.3",
         "@testing-library/dom": "10.4.2",
         "jsdom": "31.3.0",
         "@xyflow/react": "13.1.0",
-        "@signalsafe/tree-spec-editor-react": "file:vendor/npm/85cf83afd7177842c93401d683b8f69713e4ebd3/signalsafe-tree-spec-editor-react-0.4.0.tgz"
+        "@signalsafe/tree-spec-editor-react": "0.4.1"
     }
 }

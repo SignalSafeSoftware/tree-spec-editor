@@ -1,4 +1,4 @@
-## 0.6.0 — unpublished source candidate
+## 0.6.0 — 2026-12-16
 
 - Replace the `reactflow` 11 peer with maintained `@xyflow/react` `^13.1.0` and require the existing Canvas runtime dependency at `^0.4.0`. Hosts must update the package and its stylesheet import together; no compatibility alias is provided.
 - Keep React 18 and 19 supported, and check every shipped declaration plus real public canvas/panel/hook contracts with exact optional properties. Document the private renderer boundary and its separate raw upstream type limitation.

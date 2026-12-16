@@ -1,13 +1,4 @@
 import { runSmokePackage } from './smoke-package-lib.mjs';
-import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
-
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const canvasArchive = new URL(
-    `../${pkg.devDependencies['@signalsafe/tree-spec-editor-react'].slice('file:'.length)}`,
-    import.meta.url,
-);
-
 runSmokePackage({
     runtimeChecks: [{ subpath: '.', exports: ['EdgesPanel', 'InspectorPanel', 'default'] }],
     typecheckSubpaths: ['.'],
@@ -21,9 +12,6 @@ runSmokePackage({
         dependencies: { react, 'react-dom': react },
         devDependencies: { '@types/react': types, '@types/react-dom': domTypes, typescript },
     })),
-    dependencyArtifacts: {
-        '@signalsafe/tree-spec-editor-react': `file:${fileURLToPath(canvasArchive)}`,
-    },
     typecheckSource: `
 import TreeSpecGraphEditor, {
     NodesPanel,

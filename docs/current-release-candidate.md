@@ -1,10 +1,14 @@
-# Release candidate: @signalsafe/tree-spec-editor 0.5.3
+# Coordinated release: @signalsafe/tree-spec-editor 0.6.0
 
-The UI-kit agnostic editor shell retains its existing runtime behavior and qualifies its public contracts for React 18 and 19. The coordinated dependency minimums match the reviewed learning-package integration.
+This release adopts the maintained React Flow 13 canvas through `@xyflow/react` and `@signalsafe/tree-spec-editor-react` 0.4.1. Hosts update their dependency and stylesheet imports together; the previous React Flow 11 package has no compatibility alias. React 18 and 19 remain supported.
 
-Normal published registry dependencies and genuine frozen locks are required before this candidate is tagged. Hosted CI, Sonar, packed-consumer checks and the exact archive gate remain enforced. The existing OIDC publisher is preserved; this release does not deploy a website or gallery.
+The dependency order is TreeSpec 0.4.7 → editor-core 0.2.8 → editor-react 0.4.1 → editor 0.6.0. The CSS theme remains 0.3.21. The current examples are qualified against the Page and outcome learning package cohort. Hosts retain persistence, authorization, and application fields.
 
-See [RELEASING.md](../RELEASING.md) for publisher and protected-branch requirements. Registry availability is established only by successful publication and downloaded-archive verification.
+Normal registry dependencies, generated frozen locks, strict installed-consumer checks, full native coverage, package CI and exact-revision Sonar evidence are required before tagging. Publish only with the existing OIDC workflow after successful default-branch checks. Verify the served registry archive before adopting it downstream. Update the existing GitHub Pages gallery after its current dependency cohort passes browser checks.
+
+The user authorized this coordinated publication on 2026-12-16. DeliveryPlus is excluded from SonarCloud; package CI scans are authorized. This preparation record does not claim registry availability.
+
+See [migration](REACT_FLOW_13_MIGRATION.md) and [release gates](../RELEASING.md).
 
 ## Historical release and state record
 

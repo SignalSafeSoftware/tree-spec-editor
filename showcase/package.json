@@ -30,17 +30,17 @@
         "use-debounce": "10.1.1",
         "zustand": "5.1.0",
         "@xyflow/react": "13.1.0",
-        "@signalsafe/tree-spec-editor-react": "file:../vendor/npm/85cf83afd7177842c93401d683b8f69713e4ebd3/signalsafe-tree-spec-editor-react-0.4.0.tgz"
+        "@signalsafe/tree-spec-editor-react": "^0.4.1"
     },
     "devDependencies": {
         "@playwright/test": "1.66.0",
         "@types/node": "26.6.12",
-        "@types/react": "19.3.0",
+        "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.0",
         "jsoneditor": "9.10.0",
         "typescript": "7.0.2",
-        "vite": "8.3.8"
+        "vite": "8.4.4"
     },
     "overrides": {
         "@signalsafe/content-editor-react": "$@signalsafe/content-editor-react"

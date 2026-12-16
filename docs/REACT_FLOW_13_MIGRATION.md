@@ -1,7 +1,7 @@
 # React Flow 13 migration
 
 Tree Editor 0.6.0 is an **unpublished source candidate**. Its canvas runtime dependency is
-`@signalsafe/tree-spec-editor-react` `^0.4.0`; the maintained flow peer is
+`@signalsafe/tree-spec-editor-react` `^0.4.1`; the maintained flow peer is
 `@xyflow/react` `^13.1.0`. The peer identity change is deliberately breaking.
 React 18 and React 19 remain supported. Panel props, canvas callbacks and graph
 serialization retain their existing contracts.
@@ -16,16 +16,10 @@ retain the old declarations or introduce a global `JSX` namespace shim.
 
 ## Source verification before coordinated publication
 
-Canvas must be released before Tree Editor in the future coordinated release.
-Until then, development and CI consume the qualified immutable Canvas archive
-under `vendor/npm/` as an ordinary `file:` **development** dependency. Its source
-and archive identity are recorded beside that archive. Normal `npm ci` validates
-the lockfile's archive integrity. Published runtime/peer declarations keep their
-portable registry ranges; there are no relative-file runtime dependencies,
-dependency overrides, forced peers or claims that a candidate is on npm.
+Canvas 0.4.1 is published and its served archive matches the approved SHA256 seal. Tree Editor now uses ordinary registry dependencies in both its runtime declaration and development cohort; the generated lock records normal registry integrity. Historical local candidate archives remain immutable evidence, but do not replace the registry canvas in the final consumer check. No forced peers, dependency aliases or relative-file runtime declarations are introduced.
 
 `npm run smoke:package` builds and packs the owning editor, then normally installs
-that exact archive and the qualified Canvas archive into a disposable consumer.
+that exact archive and its declared registry Canvas dependency into a disposable consumer.
 It uses strict peer resolution, audits the complete resolved graph, checks runtime
 exports and compiles every shipped declaration plus actual public canvas, panel
 and orchestration-hook contracts with `exactOptionalPropertyTypes: true` and
