@@ -1,6 +1,6 @@
 # React Flow 13 migration
 
-Tree Editor 0.6.0 is an **unpublished source candidate**. Its canvas runtime dependency is
+Tree Editor 0.6.0 is published. Its canvas runtime dependency is
 `@signalsafe/tree-spec-editor-react` `^0.4.1`; the maintained flow peer is
 `@xyflow/react` `^13.1.0`. The peer identity change is deliberately breaking.
 React 18 and React 19 remain supported. Panel props, canvas callbacks and graph
@@ -14,7 +14,7 @@ and [v13](https://reactflow.dev/learn/troubleshooting/migrate-to-v13) guides.
 In particular, `ReactFlow` is a named export. Do not install both identities to
 retain the old declarations or introduce a global `JSX` namespace shim.
 
-## Source verification before coordinated publication
+## Published library qualification
 
 Canvas 0.4.1 is published and its served archive matches the approved SHA256 seal. Tree Editor now uses ordinary registry dependencies in both its runtime declaration and development cohort; the generated lock records normal registry integrity. Historical local candidate archives remain immutable evidence, but do not replace the registry canvas in the final consumer check. No forced peers, dependency aliases or relative-file runtime declarations are introduced.
 
@@ -55,7 +55,7 @@ TreeSpec Canvas/Editor boundary keep their strict flags. Do not patch
 `node_modules`, add namespace shims, weaken the host compiler, or remove reachable
 public declarations to conceal an exposed dependency contract.
 
-The private showcase consumes qualified candidate archives through its own normal
+The private showcase consumes the published registry cohort through its own normal
 dependencies. Its exact downstream artifact provenance belongs under `showcase/`,
 which is excluded from the published package. Library qualification is separate
 from complete gallery, Sonar and default-branch qualification. No source archive

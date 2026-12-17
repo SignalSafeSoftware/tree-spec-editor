@@ -1,5 +1,7 @@
 # Coordinated Page release prerequisite
 
-Target `0.6.0` prepares the existing React Flow 13 migration for the learning-react Page/outcome release. The canvas publishes before the editor shell; the shell publishes before learning-react. Runtime peer declarations remain portable; staged archives qualify unpublished siblings without claiming registry availability.
+Version `0.6.0` is published with the React Flow 13 migration for the Learning React Page/outcome release. Canvas `0.4.1` was published before the editor shell; the shell is available for downstream adoption. Runtime peer declarations remain portable. Historical staged archives remain qualification evidence and do not supply the final registry gallery.
+
+The shell publication is tagged `v0.6.0` at `5afae02e03f9127636b0ed1052a44b9bf6d25672`. Its public archive matches approved SHA256 `474de32a19b59794c36310fb180387d87519f40ef04b5db330782f014cee0f19`. See the [publication record](../current-release-candidate.md). The current gallery refresh consumes published Content Editor `0.1.21` and Learning React `0.6.1` through a normal npm-generated lock. Its public archive provenance is recorded separately from historical local candidates. The gallery's complete quality gates, fresh CI and deployment verification remain required; this repository update does not replace the published shell archive or tag.
 
 Update dependent manifests and lockfiles to the verified registry releases in order. Build the existing documentation/showcase and run the package's strict coverage, artifact and browser checks before deployment. Package CI SonarCloud is authorized; DeliveryPlus scans are excluded. Compatible development dependency patches are refreshed with the owning lockfile.
