@@ -7,11 +7,11 @@
 [![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/tree-spec-editor?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/tree-spec-editor/blob/main/LICENSE)
 
-Release 0.5.4 supports the TreeSpec 0.4.7, editor-core 0.2.7 and React canvas 0.3.7 cohort on React 18 and 19.
+Release 0.6.0 supports the TreeSpec 0.4.7, editor-core 0.2.8 and React canvas 0.4.1 cohort on React 18 and 19.
 
-Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
+Current publication and host adoption: [current-state summary](docs/current-release-candidate.md).
 
-**Source candidate 0.6.0 (unpublished).** This breaking candidate adopts maintained React Flow 13 through `@xyflow/react` and Canvas 0.4.0. The previous `reactflow` peer and stylesheet must be replaced together. See [migration and local artifact verification](docs/REACT_FLOW_13_MIGRATION.md); the candidate versions are not claims of npm availability.
+**Published 0.6.0.** This breaking release adopts maintained React Flow 13 through `@xyflow/react` and Canvas 0.4.1. Replace the previous `reactflow` peer and stylesheet together. See [migration and installed-artifact verification](docs/REACT_FLOW_13_MIGRATION.md) and the [publication record](docs/current-release-candidate.md).
 
 React **UI-kit agnostic shell** for authoring TreeSpec graphs: canvas (from `@signalsafe/tree-spec-editor-react`), sidebar panels, modals, and toolbar helpers. Hosts style panels with Bootstrap, Material UI, or custom CSS via `graph-editor-*` class hooks.
 
