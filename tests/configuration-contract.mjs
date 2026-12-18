@@ -34,5 +34,7 @@ test('the gallery build retains portable relative assets and a single output own
     assert.equal(gallery.base, './');
     assert.equal(gallery.plugins.length, 1);
     assert.deepEqual(gallery.resolve.dedupe, ['react', 'react-dom']);
-    assert.deepEqual(gallery.build, { outDir: 'dist', emptyOutDir: true });
+    const { rolldownOptions, ...buildOptions } = gallery.build;
+    assert.equal(rolldownOptions.output.strictExecutionOrder, true);
+    assert.deepEqual(buildOptions, { outDir: 'dist', emptyOutDir: true });
 });
