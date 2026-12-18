@@ -25,7 +25,7 @@
         "react": "19.3.1",
         "react-bootstrap": "2.10.10",
         "react-dom": "19.3.1",
-        "react-hotkeys-hook": "4.6.2",
+        "react-hotkeys-hook": "5.4.0",
         "zustand": "5.1.0",
         "@xyflow/react": "13.1.0",
         "@signalsafe/tree-spec-editor-react": "0.4.1"
