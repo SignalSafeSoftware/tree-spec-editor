@@ -18,7 +18,7 @@
         "@signalsafe/tree-spec-editor": "0.6.0",
         "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",
         "@tanstack/react-virtual": "3.14.29",
-        "@tiptap/react": "3.35.1",
+        "@tiptap/react": "3.35.2",
         "bootstrap": "5.3.9",
         "bootstrap-icons": "1.13.2",
         "bootswatch": "5.3.8",
