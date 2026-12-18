@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -140,14 +139,27 @@ describe('owning package production tools', () => {
             join(root, 'scripts/build.mjs'),
             "import { mkdirSync, writeFileSync } from 'node:fs'; mkdirSync('dist', {recursive:true}); writeFileSync('dist/index.js', 'export const fixture = true;'); writeFileSync('dist/index.d.ts', 'export declare const fixture: boolean;'); writeFileSync('dist/private.d.ts', 'export declare const internal: JSX.Element;');",
         );
-        assert.throws(() => runSmokePackage({ typecheckSubpaths: ['.'] }, root), /tsc/);
+        // Capture only the deliberately broken fixture. Real consumers still report errors to CI.
+        function expectSmokeFailure(config, diagnostic) {
+            const script = `import { runSmokePackage } from './scripts/smoke-package-lib.mjs';
+                runSmokePackage(${JSON.stringify(config)});`;
+            const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+                cwd: root,
+                encoding: 'utf8',
+            });
+            expect(result.error).toBeUndefined();
+            expect(result.status).toBe(1);
+            expect(result.stdout + result.stderr).toContain(diagnostic);
+        }
+        expectSmokeFailure({ typecheckSubpaths: ['.'] }, "error TS2503: Cannot find namespace 'JSX'.");
         // Missing exports must fail the actual installed consumer, not a source alias.
-        assert.throws(() =>
-            runSmokePackage({ runtimeChecks: [{ subpath: '.', exports: ['absent'] }] }, root),
+        expectSmokeFailure(
+            { runtimeChecks: [{ subpath: '.', exports: ['absent'] }] },
+            'missing export absent from tree-editor-smoke-fixture',
         );
         // An unbuildable package must stop before it can be approved for publication.
         writeFileSync(join(root, 'scripts/build.mjs'), "throw new Error('broken build fixture');");
-        assert.throws(() => runSmokePackage({}, root));
+        expectSmokeFailure({}, 'Error: broken build fixture');
     }, 120000);
 
     it('checks the real owning public root and strict installed declarations', async () => {
