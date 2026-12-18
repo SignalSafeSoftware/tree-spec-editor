@@ -1,11 +1,12 @@
+import { contractData } from './contractData.ts';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 export default defineConfig({
     root: fileURLToPath(new URL('.', import.meta.url)),
     base: './',
-    plugins: [react()],
-    resolve: { dedupe: ['react', 'react-dom'] },
+    plugins: [react(), contractData()],
+    resolve: { alias: [{ find: /^react-compiler-runtime$/, replacement: 'react/compiler-runtime' }], dedupe: ['react', 'react-dom'] },
     build: {
         rolldownOptions: {
             output: {

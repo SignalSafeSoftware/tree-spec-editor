@@ -32,7 +32,8 @@ test('the gallery build retains portable relative assets and a single output own
     const { default: gallery } = await import('../showcase/vite.config.ts');
     assert.equal(gallery.root, resolve(import.meta.dirname, '../showcase') + '/');
     assert.equal(gallery.base, './');
-    assert.equal(gallery.plugins.length, 1);
+    assert.equal(gallery.plugins.length, 2);
+    assert.equal(gallery.plugins[1].name, 'contract-data');
     assert.deepEqual(gallery.resolve.dedupe, ['react', 'react-dom']);
     const { rolldownOptions, ...buildOptions } = gallery.build;
     assert.equal(rolldownOptions.output.strictExecutionOrder, true);
