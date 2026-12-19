@@ -1,7 +1,7 @@
 # JSONEditor
 
-Pinned npm package jsoneditor@9.10.0, matching the lesson host.
-Integrity: sha512-vmVSD3ubZ8jwkiDKVW5MB5ESI/MUm4trVUw5WnT4j5FV6m81liA2YfQ0l84PlN4qJ3DCeYWFWfprOUoCjzkDhQ==
+Pinned npm package jsoneditor@10.4.3.
+Integrity: sha512-XBVYLkhgiHySC0PkGlac/Mbk738EpNnqBnxCJD4ttKKJ1JRIRngV8bf2zgw/J025jp4AqxOf2G3uDs/27cWHTQ==
 
 The bundled JavaScript, stylesheet and icon sprite come from the package's dist directory.
 See LICENSE for the upstream license. No CDN fetch is needed by this showcase.
